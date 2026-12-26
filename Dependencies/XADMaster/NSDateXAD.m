@@ -18,6 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301  USA
  */
+// Modified for Sequential on 2026-12-26 to use the Foundation Gregorian calendar identifier.
 #import "NSDateXAD.h"
 
 #import <math.h>
@@ -32,7 +33,6 @@
 +(NSDate *)XADDateWithYear:(int)year month:(int)month day:(int)day
 hour:(int)hour minute:(int)minute second:(int)second timeZone:(NSTimeZone *)timezone
 {
-	#if MAC_OS_X_VERSION_MIN_REQUIRED>=1040
 	NSDateComponents *components=[[NSDateComponents new] autorelease];
 	[components setYear:year];
 	[components setMonth:month];
@@ -42,11 +42,8 @@ hour:(int)hour minute:(int)minute second:(int)second timeZone:(NSTimeZone *)time
 	[components setSecond:second];
 	if(timezone) [components setTimeZone:timezone];
 
-	NSCalendar *gregorian=[[[NSCalendar alloc] initWithCalendarIdentifier:NSGregorianCalendar] autorelease];
+	NSCalendar *gregorian=[[[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease];
 	return [gregorian dateFromComponents:components];
-	#else
-	return [NSCalendarDate dateWithYear:year month:month day:day hour:hour minute:minute second:second timeZone:nil];
-	#endif
 }
 
 +(NSDate *)XADDateWithTimeIntervalSince2000:(NSTimeInterval)interval

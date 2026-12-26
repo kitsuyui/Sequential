@@ -18,6 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301  USA
  */
+// Modified for Sequential on 2026-12-26 to read Finder comment property lists with Foundation.
 #import "XADArchiveParser.h"
 #import "CSFileHandle.h"
 #import "CSMultiFileHandle.h"
@@ -1072,8 +1073,8 @@ regex:(XADRegex *)regex firstFileExtension:(NSString *)firstext
 	XADString *actualcomment=[dict objectForKey:XADCommentKey];
 	if(extcomment && !actualcomment)
 	{
-		id plist=[NSPropertyListSerialization propertyListFromData:extcomment
-		mutabilityOption:0 format:NULL errorDescription:NULL];
+		id plist=[NSPropertyListSerialization propertyListWithData:extcomment
+		options:NSPropertyListImmutable format:NULL error:NULL];
 
 		if(plist&&[plist isKindOfClass:[NSString class]])
 		[dict setObject:[self XADStringWithString:plist] forKey:XADCommentKey];
