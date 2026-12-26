@@ -58,7 +58,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		}
 		case AEPauseIcon:
 			p.lineWidth = scale / 4.0f;
-			p.lineCapStyle = NSRoundLineCapStyle;
+			p.lineCapStyle = NSLineCapStyleRound;
 			[p moveToPoint:NSMakePoint(NSMinX(b) + NSWidth(b) * 0.25f, NSMinY(b) + NSHeight(b) * 0.85f)];
 			[p lineToPoint:NSMakePoint(NSMinX(b) + NSWidth(b) * 0.25f, NSMinY(b) + NSHeight(b) * 0.15f)];
 			[p moveToPoint:NSMakePoint(NSMinX(b) + NSWidth(b) * 0.75f, NSMinY(b) + NSHeight(b) * 0.85f)];
@@ -73,17 +73,21 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 + (void)PG_drawSpinnerInRect:(NSRect)r startAtPetal:(NSInteger)petal
 {
-	[NSBezierPath setDefaultLineWidth:MIN(NSWidth(r), NSHeight(r)) / 11.0f];
-	[NSBezierPath setDefaultLineCapStyle:NSRoundLineCapStyle];
-	NSUInteger i = 0;
-//	const CGFloat PI = M_PI;
-	const CGFloat PIx2 = M_PI * 2;
-	for(; i < 12; i++) {
-		[[[NSColor PG_bezelForegroundColor] colorWithAlphaComponent:petal < 0.0f ? 0.1f : ((petal + i) % 12) / -12.0f + 1.0f] set];
-		[NSBezierPath strokeLineFromPoint:NSMakePoint(NSMidX(r) + cosf(PIx2 * i / 12.0f) * NSWidth(r) / 4.0f, NSMidY(r) + sinf(PIx2 * i / 12.0f) * NSHeight(r) / 4.0f) toPoint:NSMakePoint(NSMidX(r) + cosf(PIx2 * i / 12.0f) * NSWidth(r) / 2.0f, NSMidY(r) + sinf(PIx2 * i / 12.0f) * NSHeight(r) / 2.0f)];
+	CGFloat const previousWidth = NSBezierPath.defaultLineWidth;
+	NSLineCapStyle const previousCap = NSBezierPath.defaultLineCapStyle;
+	NSBezierPath.defaultLineWidth = MIN(NSWidth(r), NSHeight(r)) / 11.0f;
+	NSBezierPath.defaultLineCapStyle = NSLineCapStyleRound;
+	for(NSInteger i = 0; i < 12; i++) {
+		CGFloat const alpha = petal < 0 ? 0.1f : 1.0f - ((petal + i) % 12) / 12.0f;
+		[[NSColor.PG_bezelForegroundColor colorWithAlphaComponent:alpha] set];
+		CGFloat const angle = 2 * M_PI * i / 12.0;
+		CGFloat const x = cosf(angle) * NSWidth(r) / 4.0f;
+		CGFloat const y = sinf(angle) * NSHeight(r) / 4.0f;
+		[NSBezierPath strokeLineFromPoint:NSMakePoint(NSMidX(r) + x, NSMidY(r) + y)
+								  toPoint:NSMakePoint(NSMidX(r) + 2 * x, NSMidY(r) + 2 * y)];
 	}
-	[NSBezierPath setDefaultLineWidth:1];
-	[NSBezierPath setDefaultLineCapStyle:NSMiterLineJoinStyle];
+	NSBezierPath.defaultLineWidth = previousWidth;
+	NSBezierPath.defaultLineCapStyle = previousCap;
 }
 
 //	MARK: Instance Methods

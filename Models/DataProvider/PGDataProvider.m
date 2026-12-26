@@ -32,7 +32,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGResourceDataProvider.h"
 
 // Other Sources
-//#import "PGFoundationAdditions.h"
+#import "PGFoundationAdditions.h"
 
 @interface PGURLResponseDataProvider : PGDataProvider
 
@@ -112,14 +112,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return nil;
 }
-/* - (NSString *)MIMEType
-{
-	return nil;
-}
-- (OSType)typeCode
-{
-	return 0;
-} */
 - (NSString *)extension
 {
 	return nil;
@@ -133,15 +125,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		return !!self.data;
 	}
 }
-/*	2023/09/17 deprecated
-- (NSNumber *)dataLength
-{
-	@autoreleasepool {
-		NSData *const fullData = [self data];
-		NSUInteger const size = [fullData length];
-		return [NSNumber numberWithUnsignedInteger:size];
-	}
-} */
 - (NSData *)fourCCData
 {
 	NSData *fourCCData;
@@ -151,36 +134,32 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	}
 	return fourCCData;
 }
+- (UTType *)contentType
+{
+	OSType const code = self.typeCode;
+	if(code == 'fold') return UTTypeFolder;
+
+	NSString *const identifier = self.UTIType;
+	UTType *type = identifier.length ? [UTType typeWithIdentifier:identifier] : nil;
+	if(type) return type;
+	NSString *const mime = self.MIMEType;
+	if(mime.length) type = [UTType typeWithMIMEType:mime];
+	if(!type && code)
+		type = [UTType typeWithTag:PGOSTypeToStringQuoted(code, NO) tagClass:@"com.apple.ostype" conformingToType:UTTypeData];
+	if(!type || type.dynamic) {
+		NSString *const extension = self.extension;
+		if(extension.length) type = [UTType typeWithFilenameExtension:extension] ?: type;
+	}
+	return type;
+}
 - (NSImage *)icon
 {
-	NSString *const MIMEType = self.MIMEType;
-	OSType typeCode = self.typeCode;
-	if(MIMEType || typeCode) {
-		IconRef iconRef = NULL;
-
-		if('fold' == typeCode)
-			typeCode = kGenericFolderIcon;
-		if(noErr == GetIconRefFromTypeInfo('????', typeCode, NULL, (__bridge CFStringRef)MIMEType,
-											kIconServicesNormalUsageFlag, &iconRef) && iconRef) {
-			NSImage *const icon = [[NSImage alloc] initWithIconRef:iconRef];
-			ReleaseIconRef(iconRef);
-			return icon;
-		}
-	}
-	NSString *const extension = self.extension;
-	if(extension) return [NSWorkspace.sharedWorkspace iconForFileType:extension];
-	return nil;
+	UTType *const type = self.contentType;
+	return type ? [NSWorkspace.sharedWorkspace iconForContentType:type] : nil;
 }
 - (NSString *)kindString
 {
-	NSString *const utiType = self.UTIType;
-	NSString *kind = utiType ? [NSWorkspace.sharedWorkspace localizedDescriptionForType:utiType] : nil; // Ugly ("Portable Network Graphics image"), but more accurate than file extensions.
-	if(kind) return kind;
-	if(utiType) return [UTType typeWithIdentifier:utiType].localizedDescription;
-	NSString *const mimeType = self.MIMEType;
-	if(mimeType) return [UTType typeWithMIMEType:mimeType].localizedDescription;
-	NSString *const extension = self.extension;
-	return extension ? [UTType typeWithFilenameExtension:extension].localizedDescription : nil;
+	return self.contentType.localizedDescription;
 }
 
 //	MARK: - <NSCopying>

@@ -24,7 +24,8 @@ It requires macOS 27 and Xcode 27 or later.
 Run `Scripts/check` from this directory in a logged-in macOS session. It
 checks the vendored dependencies, builds an ad-hoc signed Release app in a
 temporary directory, checks the signature and entitlements, and tests
-archives, tags, page loading, navigation, zoom, delayed actions and rendering.
+archives, tags, page loading, navigation, zoom, delayed actions, preferences
+and rendering. Warnings in the app sources and interface files fail the check.
 The viewer tests use a separate app identifier and keep windows offscreen.
 All fixtures are generated locally. GitHub Actions runs the same command
 on macOS 27 for pull requests and pushes to `main`.

@@ -32,14 +32,16 @@ NSString *const PGCFBundleHelpBookNameKey = @"CFBundleHelpBookName";
 
 NSString *PGOSTypeToStringQuoted(OSType type, BOOL flag)
 {
-	return flag ? NSFileTypeForHFSTypeCode(type) :
-		(NSString *)CFBridgingRelease(UTCreateStringForOSType(type));
+	// Archives and older document declarations still use four-byte HFS codes.
+	NSString *const quoted = NSFileTypeForHFSTypeCode(type);
+	if(flag || quoted.length < 2) return quoted;
+	return [quoted substringWithRange:NSMakeRange(1, quoted.length - 2)];
 }
 OSType PGOSTypeFromString(NSString *str)
 {
 	if(!str) return 0;
 	switch(str.length) {
-		case 4: return UTGetOSTypeFromString((__bridge CFStringRef)str);
+		case 4: return NSHFSTypeCodeFromFileType([NSString stringWithFormat:@"'%@'", str]);
 		case 6: return NSHFSTypeCodeFromFileType(str);
 		default: return 0;
 	}

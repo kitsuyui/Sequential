@@ -80,7 +80,7 @@
                     <connections>
                         <binding destination="44" name="value" keyPath="values.PGBackgroundColor" id="f74-dh-BPk">
                             <dictionary key="options">
-                                <string key="NSValueTransformerName">NSKeyedUnarchiveFromData</string>
+                                <string key="NSValueTransformerName">PGColorTransformer</string>
                             </dictionary>
                         </binding>
                     </connections>

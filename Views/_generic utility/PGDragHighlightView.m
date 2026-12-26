@@ -56,7 +56,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	[[NSColor clearColor] set];
 	while(i--) NSRectFill(rects[i]);
 
-	[[NSColor alternateSelectedControlColor] set];
+	[NSColor.selectedContentBackgroundColor set];
 	[_highlightPath stroke];
 }
 

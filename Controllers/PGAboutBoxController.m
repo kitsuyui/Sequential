@@ -34,7 +34,7 @@ static PGAboutBoxController *PGSharedAboutBoxController;
 
 @interface PGAboutBoxController ()
 
-@property (nonatomic, weak) IBOutlet NSSegmentedControl *paneControl;
+@property (nonatomic, strong) IBOutlet NSSegmentedControl *paneControl;
 @property (nonatomic, weak) IBOutlet NSTextView *textView;
 
 @end
@@ -83,9 +83,12 @@ static PGAboutBoxController *PGSharedAboutBoxController;
 - (void)windowDidLoad
 {
 	[_paneControl sizeToFit];
+	// Keep the eight points of padding on each side of the fitted control
+	// that the original toolbar item added to its minimum width.
+	CGFloat const minimumWidth = NSWidth(_paneControl.frame) + 2 * 8.0;
 	[_paneControl removeFromSuperview];
-	if([_paneControl respondsToSelector:@selector(setSegmentStyle:)])
-		_paneControl.segmentStyle = NSSegmentStyleTexturedRounded;
+	_paneControl.segmentStyle = NSSegmentStyleTexturedRounded;
+	[_paneControl.widthAnchor constraintGreaterThanOrEqualToConstant:minimumWidth].active = YES;
 
 	NSToolbar *const toolbar = [[NSToolbar alloc] initWithIdentifier:@"PGAboutBoxControllerToolbar"];
 	toolbar.displayMode = NSToolbarDisplayModeIconOnly;
@@ -122,7 +125,6 @@ static PGAboutBoxController *PGSharedAboutBoxController;
 	NSParameterAssert(PGEqualObjects(ident, PGPaneItemKey));
 	NSToolbarItem *const item = [[NSToolbarItem alloc] initWithItemIdentifier:ident];
 	item.view = _paneControl;
-	item.minSize = _paneControl.frame.size;
 	return item;
 }
 - (NSArray *)toolbarDefaultItemIdentifiers:(NSToolbar *)toolbar
