@@ -56,6 +56,12 @@ compile_appkit_test() {
 compile_appkit_test Tests/PageLoadingTests.m Sequential
 "$bundle/MacOS/Sequential" "$scratch/pages"
 "$bundle/MacOS/Sequential" "$scratch/pages.cbz"
+compile_appkit_test Tests/ViewerInteractionTests.m Sequential
+"$bundle/MacOS/Sequential" "$scratch/pages"
+"$bundle/MacOS/Sequential" "$scratch/pages.cbz"
+
+compile_appkit_test Tests/DelayedPerformingTests.m DelayedPerformingTests
+"$bundle/MacOS/DelayedPerformingTests"
 
 # Render the real info view to a bitmap, including left-to-right and
 # right-to-left progress fill behavior without opening a window.

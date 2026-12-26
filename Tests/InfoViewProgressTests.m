@@ -55,10 +55,42 @@ static void CheckFill(PGInfoView *view, NSUInteger index, NSBitmapImageRep *empt
 	assert(labs((long)edge - (long)fullEdge) <= 1);
 }
 
+static NSIndexSet *MarkerPixels(PGInfoView *view, NSUInteger folderIndex, NSUInteger folderCount)
+{
+	view.index = 0;
+	view.currentFolderIndex = 0;
+	view.currentFolderCount = 0;
+	NSBitmapImageRep *empty = Render(view, 0);
+	view.currentFolderIndex = folderIndex;
+	view.currentFolderCount = folderCount;
+	return ChangedPixels(empty, Render(view, 0));
+}
+
+static CGFloat MarkerCenter(NSIndexSet *pixels)
+{
+	assert(pixels.count > 0);
+	return (pixels.firstIndex + pixels.lastIndex) / 2.0;
+}
+
+static void CheckFolderMarkers(PGInfoView *leftToRight, PGInfoView *rightToLeft)
+{
+	// Model a folder and a nested folder separately; document progress stays empty.
+	CGFloat const leftFolder = MarkerCenter(MarkerPixels(leftToRight, 1, 5));
+	CGFloat const rightFolder = MarkerCenter(MarkerPixels(rightToLeft, 1, 5));
+	CGFloat const leftNested = MarkerCenter(MarkerPixels(leftToRight, 2, 4));
+	CGFloat const rightNested = MarkerCenter(MarkerPixels(rightToLeft, 2, 4));
+	assert(leftFolder < leftNested);
+	assert(rightFolder > rightNested);
+	assert(fabs(leftFolder + rightFolder - NSWidth(leftToRight.bounds)) <= 2);
+	assert(fabs(leftNested + rightNested - NSWidth(leftToRight.bounds)) <= 2);
+}
+
 int main(void)
 {
 	@autoreleasepool {
 		[NSApplication sharedApplication];
+		TestInfoView *leftToRight = nil;
+		TestInfoView *rightToLeft = nil;
 		for(PGRectCorner corner = PGMinXMinYCorner; corner <= PGMaxXMinYCorner; corner++) {
 			TestInfoView *view = [[TestInfoView alloc] initWithFrame:NSMakeRect(0, 0, 140, 17)];
 			view.count = 101;
@@ -72,7 +104,11 @@ int main(void)
 			view.invalidated = NO;
 			view.originCorner = corner == PGMinXMinYCorner ? PGMaxXMinYCorner : PGMinXMinYCorner;
 			assert(view.invalidated);
+			view.originCorner = corner;
+			if(corner == PGMinXMinYCorner) leftToRight = view;
+			else rightToLeft = view;
 		}
+		CheckFolderMarkers(leftToRight, rightToLeft);
 		puts("Info view progress fills from the reading edge");
 	}
 	return 0;
