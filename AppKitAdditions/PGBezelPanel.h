@@ -32,14 +32,6 @@ extern NSString *const PGBezelPanelFrameShouldChangeNotification;
 extern NSString *const PGBezelPanelFrameDidChangeNotification;
 
 @interface PGBezelPanel : PGFadeOutPanel
-#if !__has_feature(objc_arc)
-{
-	@private
-	BOOL _acceptsEvents;
-	BOOL _canBecomeKey;
-	PGInset _frameInset;
-}
-#endif
 
 - (instancetype)initWithContentView:(NSView *)aView NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithContentRect:(NSRect)contentRect styleMask:(NSWindowStyleMask)style backing:(NSBackingStoreType)backingStoreType defer:(BOOL)flag NS_UNAVAILABLE;

@@ -58,10 +58,6 @@ extern OSType PGOSTypeFromString(NSString *);
 @interface NSDate(PGFoundationAdditions)
 
 - (BOOL)PG_isAfter:(NSDate *)date;
-#if !__has_feature(objc_arc)	//	deprecated and not available under ARC
-- (NSString *)PG_localizedStringWithDateStyle:(CFDateFormatterStyle)dateStyle
-									timeStyle:(CFDateFormatterStyle)timeStyle;
-#endif
 
 @end
 

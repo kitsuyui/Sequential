@@ -108,8 +108,6 @@ static NSString *const PGFinderBundleID = @"com.apple.finder";
 
 static PGDocumentController *PGSharedDocumentController = nil;
 
-#if __has_feature(objc_arc)
-
 @interface PGDocumentController ()
 
 @property (readonly) NSRunningApplication *pathFinderApplication;
@@ -176,20 +174,6 @@ static PGDocumentController *PGSharedDocumentController = nil;
 
 @end
 
-#else
-
-@interface PGDocumentController(Private)
-
-- (void)_awakeAfterLocalizing;
-- (void)_setFullscreen:(BOOL)flag;
-- (PGDocument *)_openNew:(BOOL)flag document:(PGDocument *)document display:(BOOL)display;
-- (void)_setRecentDocumentIdentifiers:(NSArray<PGDisplayableIdentifier*> *)anArray;
-- (void)_changeRecentDocumentIdentifiersWithDocument:(PGDocument *)document prepend:(BOOL)prepend;
-
-@end
-
-#endif
-
 //	2026/12/09 added: where Scripts/sequential-tag makes its folders of links
 static NSString *
 PGTaggedItemsFolder(void)
@@ -204,11 +188,7 @@ PGTaggedItemsFolder(void)
 
 + (PGDocumentController *)sharedDocumentController
 {
-#if __has_feature(objc_arc)
 	return PGSharedDocumentController ? PGSharedDocumentController : [self new];
-#else
-	return PGSharedDocumentController ? PGSharedDocumentController : [[[self alloc] init] autorelease];
-#endif
 }
 
 //	MARK: +NSObject
@@ -329,11 +309,7 @@ PGTaggedItemsFolder(void)
 - (IBAction)openURL:(id)sender
 {
 	[NSApp activateIgnoringOtherApps:YES];
-#if __has_feature(objc_arc)
 	NSURL *const URL = [[PGURLAlert new] runModal];
-#else
-	NSURL *const URL = [(PGURLAlert *)[[[PGURLAlert alloc] init] autorelease] runModal];
-#endif
 	if(URL) [self openDocumentWithContentsOfURL:URL display:YES];
 }
 - (IBAction)openTagged:(id)sender	//	2026/12/09 added
@@ -562,46 +538,28 @@ PGTaggedItemsFolder(void)
 }
 - (BOOL)performZoomIn
 {
-#if __has_feature(objc_arc)
 	return [_zoomIn PG_performAction];
-#else
-	return [zoomIn PG_performAction];
-#endif
 }
 - (BOOL)performZoomOut
 {
-#if __has_feature(objc_arc)
 	return [_zoomOut PG_performAction];
-#else
-	return [zoomOut PG_performAction];
-#endif
 }
 - (BOOL)performToggleFullscreen
 {
-#if __has_feature(objc_arc)
 	return [_toggleFullscreen PG_performAction];
-#else
-	return [toggleFullscreen PG_performAction];
-#endif
 }
 
 //	MARK: -
 
-#if __has_feature(objc_arc)
 //	required because both getter and setter are custom methods
 @synthesize recentDocumentIdentifiers = _recentDocumentIdentifiers;
-#endif
 - (NSArray<PGDisplayableIdentifier*> *)recentDocumentIdentifiers
 {
 	//	bugfix: never return a nil value
 	if(!_recentDocumentIdentifiers)
 		_recentDocumentIdentifiers	=	[NSArray<PGDisplayableIdentifier*> new];
 
-#if __has_feature(objc_arc)
 	return _recentDocumentIdentifiers;
-#else
-	return [[_recentDocumentIdentifiers retain] autorelease];
-#endif
 }
 - (void)setRecentDocumentIdentifiers:(NSArray<PGDisplayableIdentifier*> *)anArray
 {
@@ -610,12 +568,8 @@ PGTaggedItemsFolder(void)
 }
 - (NSUInteger)maximumRecentDocumentCount
 {
-#if __has_feature(objc_arc)
 	// This is ugly but we don't want to use NSDocumentController.
 	return [NSDocumentController new].maximumRecentDocumentCount;
-#else
-	return [[[[NSDocumentController alloc] init] autorelease] maximumRecentDocumentCount]; // This is ugly but we don't want to use NSDocumentController.
-#endif
 }
 - (PGDisplayController *)displayControllerForNewDocument
 {
@@ -624,16 +578,9 @@ PGTaggedItemsFolder(void)
 			_fullscreenController = [[PGFullscreenController alloc] init];
 		return _fullscreenController;
 	}
-#if __has_feature(objc_arc)
 	return [PGWindowController new];
-#else
-	return [[[PGWindowController alloc] init] autorelease];
-#endif
 }
 
-#if !__has_feature(objc_arc)
-//@synthesize fullscreen = _fullscreen;
-#endif
 - (void)setFullscreen:(BOOL)flag
 {
 	if(flag == _fullscreen) return;
@@ -679,30 +626,13 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 
 - (NSMenu *)scaleMenu
 {
-#if __has_feature(objc_arc)
 	return _scaleSliderItem.menu;
-#else
-	return scaleSliderItem.menu;
-#endif
 }
-#if !__has_feature(objc_arc)
-- (NSSlider *)scaleSlider
-{
-	return scaleSlider;
-}
-//@synthesize documents = _documents;
-@synthesize defaultPageMenu;
-//@synthesize currentDocument = _currentDocument;
-#endif
 - (void)setCurrentDocument:(PGDocument *)document
 {
 	_currentDocument = document;
 	NSMenu *const menu = _currentDocument.pageMenu;
-#if __has_feature(objc_arc)
 	_pageMenuItem.submenu = menu ? menu : self.defaultPageMenu;
-#else
-	[pageMenuItem setSubmenu:menu ? menu : [self defaultPageMenu]];
-#endif
 }
 - (NSRunningApplication *)pathFinderApplication
 {
@@ -719,25 +649,13 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 {
 	NSParameterAssert([_documents indexOfObjectIdenticalTo:document] == NSNotFound);
 	if(!_documents.count)
-#if __has_feature(objc_arc)
 		[_windowsMenu addItem:_windowsMenuSeparator];
-#else
-		[windowsMenu addItem:windowsMenuSeparator];
-#endif
 	[_documents addObject:document];
-#if __has_feature(objc_arc)
 	NSMenuItem *const item = [NSMenuItem new];
-#else
-	NSMenuItem *const item = [[[NSMenuItem alloc] init] autorelease];
-#endif
 	item.representedObject = document;
 	item.action = @selector(activateDocument:);
 	item.target = self;
-#if __has_feature(objc_arc)
 	[_windowsMenu addItem:item];
-#else
-	[windowsMenu addItem:item];
-#endif
 	[self _setFullscreen:YES];
 }
 - (void)removeDocument:(PGDocument *)document
@@ -746,15 +664,9 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 	if(document == self.currentDocument) [self setCurrentDocument:nil];
 	if(!document) return;
 	[_documents removeObject:document];
-#if __has_feature(objc_arc)
 	NSUInteger const i = [_windowsMenu indexOfItemWithRepresentedObject:document];
 	if(NSNotFound != i) [_windowsMenu removeItemAtIndex:i];
 	if(!_documents.count) [_windowsMenuSeparator PG_removeFromMenu];
-#else
-	NSUInteger const i = [windowsMenu indexOfItemWithRepresentedObject:document];
-	if(NSNotFound != i) [windowsMenu removeItemAtIndex:i];
-	if(![_documents count]) [windowsMenuSeparator PG_removeFromMenu];
-#endif
 	[self _setFullscreen:_documents.count > 0];
 }
 - (PGDocument *)documentForIdentifier:(PGResourceIdentifier *)ident
@@ -776,13 +688,8 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 }
 - (NSMenuItem *)windowsMenuItemForDocument:(PGDocument *)document
 {
-#if __has_feature(objc_arc)
 	NSInteger const i = [_windowsMenu indexOfItemWithRepresentedObject:document];
 	return -1 == i ? nil : [_windowsMenu itemAtIndex:i];
-#else
-	NSInteger const i = [windowsMenu indexOfItemWithRepresentedObject:document];
-	return -1 == i ? nil : [windowsMenu itemAtIndex:i];
-#endif
 }
 
 //	MARK: -
@@ -791,15 +698,11 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 {
 	if(!ident) return nil;
 	PGDocument *const doc = [self documentForIdentifier:ident];
-#if __has_feature(objc_arc)
 	if(doc) return [self _openNew:NO document:doc display:flag];
 	[self beginLoadingProgressWithName:ident.displayableIdentifier.displayName];	//	2026/10/28 added
 	PGDocument *const newDoc = [[PGDocument alloc] initWithIdentifier:ident.displayableIdentifier];
 	[self endLoadingProgress];
 	return [self _openNew:YES document:newDoc display:flag];
-#else
-	return [self _openNew:!doc document:doc ? doc : [[(PGDocument *)[PGDocument alloc] initWithIdentifier:[ident displayableIdentifier]] autorelease] display:flag];
-#endif
 }
 - (id)openDocumentWithContentsOfURL:(NSURL *)URL display:(BOOL)flag
 {
@@ -809,15 +712,11 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 {
 	PGDocument *const doc = [self documentForIdentifier:aBookmark.documentIdentifier];
 	[doc openBookmark:aBookmark];
-#if __has_feature(objc_arc)
 	if(doc) return [self _openNew:NO document:doc display:flag];
 	[self beginLoadingProgressWithName:aBookmark.documentIdentifier.displayName];	//	2026/10/28 added
 	PGDocument *const newDoc = [[PGDocument alloc] initWithBookmark:aBookmark];
 	[self endLoadingProgress];
 	return [self _openNew:YES document:newDoc display:flag];
-#else
-	return [self _openNew:!doc document:doc ? doc : [[[PGDocument alloc] initWithBookmark:aBookmark] autorelease] display:flag];
-#endif
 }
 - (void)reopenFolderDocument:(PGDocument *)document atNode:(PGNode *)node	//	2026/10/28 added
 {
@@ -1102,11 +1001,7 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 
 - (void)_awakeAfterLocalizing
 {
-#if __has_feature(objc_arc)
 	for(NSMenuItem *const item in _orientationMenu.itemArray)
-#else
-	for(NSMenuItem *const item in orientationMenu.itemArray)
-#endif
 		[PGOrientationMenuIconCell addOrientationMenuIconCellToMenuItem:item];
 }
 - (void)_setFullscreen:(BOOL)flag
@@ -1121,79 +1016,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 	//	occurs, but the selection of the other document(s) will be lost and only the
 	//	active node of the other documents ends up selected.
 
-/*	//	The solution is probably to use a dictionary of sets where the key is the
-	//	PGDocument instance and the value is the NSSet of that document's selection.
-
-	//	Unfortunately, this idea does not work: it causes the wrong nodes to be
-	//	selected in the wrong doc. Here's the code which doesn't work.
-
-	NSArray<__kindof NSDocument *> *const docs = [self documents];
-	CFMutableDictionaryRef selections = CFDictionaryCreateMutable(
-						kCFAllocatorDefault, docs.count, NULL, NULL);
-	for(PGDocument *const doc in docs) {
-		NSSet *const selectedNodes = doc.displayController.selectedNodes;
-		if(selectedNodes)
-			CFDictionaryAddValue(selections, doc, [[selectedNodes retain] autorelease]);
-	}
-
-	if(!flag) {
-		_inFullscreen = flag;
-
-		NSAssert(_fullscreenController, @"_fullscreenController");
-		[_fullscreenController prepareToExitFullscreen];
-
-		NSMutableArray *const mutDocs = [[docs mutableCopy] autorelease];
-		PGDocument *const currentDoc = [_fullscreenController activeDocument];
-		if(currentDoc) {
-			[mutDocs removeObjectIdenticalTo:currentDoc];
-			[mutDocs addObject:currentDoc];
-		}
-		for(PGDocument *const doc in mutDocs) {
-			PGDisplayController *const dc = [self displayControllerForNewDocument];
-			[doc setDisplayController:dc];
-			[dc showWindow:self];
-
-			//	2023/10/02 sets the selection in the new controller,
-			//	ie, restores selection
-			NSSet *selectedNodes = CFDictionaryGetValue(selections, doc);
-			if(selectedNodes && currentDoc == doc)
-				dc.selectedNodes = selectedNodes;
-		}
-
-		[[_fullscreenController window] close];
-		[_fullscreenController release];
-		_fullscreenController = nil;
-	} else if([docs count] && self.fullscreen) {
-		_inFullscreen = flag;
-		PGDocument *const currentDoc = [self currentDocument];
-		_fullscreenController = [[PGFullscreenController alloc] init];
-		for(PGDocument *const doc in docs) {
-			PGDisplayController *const oldController = [doc displayController];
-			if(!oldController) continue;
-
-			[doc setDisplayController:_fullscreenController];
-			[[oldController window] close];
-		}
-		[_fullscreenController setActiveDocument:currentDoc closeIfAppropriate:NO];
-		[_fullscreenController showWindow:self];
-
-		//	2023/10/02 sets the selection in the new controller, ie,
-		//	restores selection
-		for(PGDocument *const doc in docs) {
-			NSSet *selectedNodes = CFDictionaryGetValue(selections, doc);
-			if(!selectedNodes)
-				continue;
-
-			if(doc == currentDoc) {
-				NSAssert(doc.displayController == _fullscreenController, @"dc");
-				_fullscreenController.selectedNodes = selectedNodes;
-			} else
-				doc.displayController.selectedNodes = selectedNodes;
-		}
-	}
-	CFRelease(selections);
- */
-
 	NSArray<__kindof NSDocument *> *const docs = self.documents;
 	NSSet *selectedNodes = nil;	//	2023/10/02
 
@@ -1204,11 +1026,7 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 		[_fullscreenController prepareToExitFullscreen];
 		selectedNodes = _fullscreenController.selectedNodes;
 
-#if __has_feature(objc_arc)
 		NSMutableArray *const mutDocs = [docs mutableCopy];
-#else
-		NSMutableArray *const mutDocs = [[docs mutableCopy] autorelease];
-#endif
 		PGDocument *const currentDoc = _fullscreenController.activeDocument;
 		if(currentDoc) {
 			[mutDocs removeObjectIdenticalTo:currentDoc];
@@ -1230,9 +1048,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 				dc.selectedNodes = selectedNodes;
 		}
 		[_fullscreenController.window close];
-#if !__has_feature(objc_arc)
-		[_fullscreenController release];
-#endif
 		_fullscreenController = nil;
 	} else if(docs.count && self.fullscreen) {
 		_inFullscreen = flag;
@@ -1245,11 +1060,7 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 			//	2023/10/02 get the selected nodes from the (old) thumbnail
 			//	browser before it is lost
 			if(nil == selectedNodes && currentDoc == doc) {
-#if __has_feature(objc_arc)
 				selectedNodes = oldController.selectedNodes;
-#else
-				selectedNodes = [[oldController.selectedNodes retain] autorelease];
-#endif
 				_fullscreenController.inFullSizeContentModeForNonFullScreenMode =
 					oldController.isInFullSizeContentModeForNonFullScreenMode;
 			}
@@ -1317,9 +1128,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 	}
 	[_recentDocumentIdentifiers PG_removeObjectObserver:self name:PGDisplayableIdentifierIconDidChangeNotification];
 	[_recentDocumentIdentifiers PG_removeObjectObserver:self name:PGDisplayableIdentifierDisplayNameDidChangeNotification];
-#if !__has_feature(objc_arc)
-	[_recentDocumentIdentifiers release];
-#endif
 	_recentDocumentIdentifiers = [[anArray subarrayWithRange:NSMakeRange(0, MIN([anArray count], [self maximumRecentDocumentCount]))] copy];
 	[_recentDocumentIdentifiers PG_addObjectObserver:self selector:@selector(recentDocumentIdentifierDidChange:) name:PGDisplayableIdentifierIconDidChangeNotification];
 	[_recentDocumentIdentifiers PG_addObjectObserver:self selector:@selector(recentDocumentIdentifierDidChange:) name:PGDisplayableIdentifierDisplayNameDidChangeNotification];
@@ -1334,11 +1142,7 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 		identifier == recentDocumentIdentifiers[0]) {
 		return;
 	}
-#if __has_feature(objc_arc)
 	NSMutableArray<PGDisplayableIdentifier*> *const identifiers = [recentDocumentIdentifiers mutableCopy];
-#else
-	NSMutableArray<PGDisplayableIdentifier*> *const identifiers = [[recentDocumentIdentifiers mutableCopy] autorelease];
-#endif
 	//	2026/12/08 the items for the same file are found by the path in their
 	//	bookmark: -removeObject: resolved every item's bookmark (-isEqual:),
 	//	which took ~30 s when the volumes' metadata wasn't cached
@@ -1405,11 +1209,7 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 		_activityPanel = [PGActivityPanelController new];
 
 		if(!PGSharedDocumentController) {
-#if __has_feature(objc_arc)
 			PGSharedDocumentController = self;
-#else
-			PGSharedDocumentController = [self retain];
-#endif
 			[[NSAppleEventManager sharedAppleEventManager] setEventHandler:self andSelector:@selector(handleAppleEvent:withReplyEvent:) forEventClass:kInternetEventClass andEventID:kAEGetURL];
 			self.nextResponder = NSApp.nextResponder;
 			NSApp.nextResponder = self;
@@ -1421,18 +1221,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 {
 	if(PGSharedDocumentController == self) [[NSAppleEventManager sharedAppleEventManager] removeEventHandlerForEventClass:kInternetEventClass andEventID:kAEGetURL];
 	[self PG_removeObserver];
-#if !__has_feature(objc_arc)
-	[defaultPageMenu release];
-	[windowsMenuSeparator release];
-	[_recentDocumentIdentifiers release];
-	[_documents release];
-	[_fullscreenController release];
-	[_inspectorPanel release];
-	[_timerPanel release];
-	[_activityPanel release];
-//	[_classesByExtension release];	2023/10/29 not used; removed
-	[super dealloc];
-#endif
 }
 
 //	MARK: - NSObject(NSMenuValidation)
@@ -1461,7 +1249,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 
 - (void)awakeFromNib
 {
-#if __has_feature(objc_arc)
 	[_windowsMenuSeparator PG_removeFromMenu];
 
 	_zoomIn.keyEquivalent = @"+";
@@ -1477,25 +1264,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 	_selectPreviousDocument.keyEquivalentModifierMask = NSEventModifierFlagCommand;
 	_selectNextDocument.keyEquivalent = [NSString stringWithFormat:@"%C", (unichar)0x21E3];
 	_selectNextDocument.keyEquivalentModifierMask = NSEventModifierFlagCommand;
-#else
-	[defaultPageMenu retain];
-	[windowsMenuSeparator retain];
-	[windowsMenuSeparator PG_removeFromMenu];
-
-	[zoomIn setKeyEquivalent:@"+"];
-	[zoomIn setKeyEquivalentModifierMask:0];
-	[zoomOut setKeyEquivalent:@"-"];
-	[zoomOut setKeyEquivalentModifierMask:0];
-
-	[scaleSliderItem setView:[scaleSlider superview]];
-	[scaleSlider setMinValue:log2(PGScaleMin)];
-	[scaleSlider setMaxValue:log2(PGScaleMax)];
-
-	[selectPreviousDocument setKeyEquivalent:[NSString stringWithFormat:@"%C", (unichar)0x21E1]];
-	[selectPreviousDocument setKeyEquivalentModifierMask:NSEventModifierFlagCommand];
-	[selectNextDocument setKeyEquivalent:[NSString stringWithFormat:@"%C", (unichar)0x21E3]];
-	[selectNextDocument setKeyEquivalentModifierMask:NSEventModifierFlagCommand];
-#endif
 
 	[self _setFullscreen:_fullscreen];
 	[self setCurrentDocument:nil];
@@ -1579,22 +1347,14 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 		if(!identifier.URL)
 			continue; // Make sure the URLs are valid.
 		BOOL const uniqueName = [nameCounts countForObject:name] <= 1;	//	2026/12/08 was a nested loop
-#if __has_feature(objc_arc)
 		NSMenuItem *const item = [[NSMenuItem alloc] initWithTitle:@"" action:@selector(openRecentDocument:) keyEquivalent:@""];
-#else
-		NSMenuItem *const item = [[[NSMenuItem alloc] initWithTitle:@"" action:@selector(openRecentDocument:) keyEquivalent:@""] autorelease];
-#endif
 		item.attributedTitle = [identifier attributedStringWithAncestory:!uniqueName];
 		item.representedObject = identifier;
 		[recentDocumentsMenu addItem:item];
 		addedAnyItems = YES;
 	}
 	if(addedAnyItems) [recentDocumentsMenu addItem:[NSMenuItem separatorItem]];
-#if __has_feature(objc_arc)
 	[recentDocumentsMenu addItem:[[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Clear Menu", @"Clear the Open Recent menu. Should be the same as the standard text.") action:@selector(clearRecentDocuments:) keyEquivalent:@""]];
-#else
-	[recentDocumentsMenu addItem:[[[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Clear Menu", @"Clear the Open Recent menu. Should be the same as the standard text.") action:@selector(clearRecentDocuments:) keyEquivalent:@""] autorelease]];
-#endif
 }
 
 @end
@@ -1652,7 +1412,6 @@ static void (*PGNSMenuItemSetEnabled)(id, SEL, BOOL);
 	//	<https://lapcatsoftware.com/articles/Preferences2.html>
 //	if(!_preferencesMenuItem || _originalPreferencesTitle)
 //		return;
-//	_originalPreferencesTitle = [[_preferencesMenuItem title] retain];
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
@@ -1660,7 +1419,6 @@ static void (*PGNSMenuItemSetEnabled)(id, SEL, BOOL);
 //	if(!_originalPreferencesTitle || !_preferencesMenuItem)
 //		return;
 //	[_preferencesMenuItem setTitle:_originalPreferencesTitle];
-//	[_originalPreferencesTitle release];
 //	_originalPreferencesTitle = nil;
 }
 

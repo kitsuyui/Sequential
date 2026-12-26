@@ -35,13 +35,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 //#import "PGFoundationAdditions.h"
 
 @interface PGURLResponseDataProvider : PGDataProvider
-#if !__has_feature(objc_arc)
-{
-	@private
-	NSURLResponse *_response;
-	NSData *_data;
-}
-#endif
 
 - (instancetype)initWithURLResponse:(NSURLResponse *)response data:(NSData *)data NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
@@ -61,11 +54,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		PGDataProvider *const provider = [class customDataProviderWithResourceIdentifier:ident displayableName:name];
 		if(provider) return provider;
 	}
-#if __has_feature(objc_arc)
 	return [[PGResourceDataProvider alloc] initWithResourceIdentifier:ident displayableName:name];
-#else
-	return [[[PGResourceDataProvider alloc] initWithResourceIdentifier:ident displayableName:name] autorelease];
-#endif
 }
 + (instancetype)providerWithResourceIdentifier:(PGResourceIdentifier *)ident
 {
@@ -79,11 +68,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		PGDataProvider *const provider = [class customDataProviderWithURLResponse:response data:data];
 		if(provider) return provider;
 	}
-#if __has_feature(objc_arc)
 	return [[PGURLResponseDataProvider alloc] initWithURLResponse:response data:data];
-#else
-	return [[[PGURLResponseDataProvider alloc] initWithURLResponse:response data:data] autorelease];
-#endif
 }
 
 //	MARK: - PGDataProvider
@@ -162,17 +147,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	NSData *fourCCData;
 	@autoreleasepool {
 		NSData *const fullData = self.data;
-#if __has_feature(objc_arc)
 		fourCCData = fullData.length > 4 ? [fullData subdataWithRange:NSMakeRange(0, 4)] : nil;
-#else
-		fourCCData = [fullData length] > 4 ? [[fullData subdataWithRange:NSMakeRange(0, 4)] retain] : nil;
-#endif
 	}
-#if __has_feature(objc_arc)
 	return fourCCData;
-#else
-	return [fourCCData autorelease];
-#endif
 }
 - (NSImage *)icon
 {
@@ -183,21 +160,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 		if('fold' == typeCode)
 			typeCode = kGenericFolderIcon;
-#if __has_feature(objc_arc)
 		if(noErr == GetIconRefFromTypeInfo('????', typeCode, NULL, (__bridge CFStringRef)MIMEType,
 											kIconServicesNormalUsageFlag, &iconRef) && iconRef) {
 			NSImage *const icon = [[NSImage alloc] initWithIconRef:iconRef];
 			ReleaseIconRef(iconRef);
 			return icon;
 		}
-#else
-		if(noErr == GetIconRefFromTypeInfo('????', typeCode, NULL, (CFStringRef)MIMEType,
-											kIconServicesNormalUsageFlag, &iconRef) && iconRef) {
-			NSImage *const icon = [[[NSImage alloc] initWithIconRef:iconRef] autorelease];
-			ReleaseIconRef(iconRef);
-			return icon;
-		}
-#endif
 	}
 	NSString *const extension = self.extension;
 	if(extension) return [NSWorkspace.sharedWorkspace iconForFileType:extension];
@@ -219,11 +187,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 - (id)copyWithZone:(NSZone *)zone
 {
-#if __has_feature(objc_arc)
 	return self;
-#else
-	return [self retain];
-#endif
 }
 
 @end
@@ -231,10 +195,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 //	MARK: -
 @implementation PGURLResponseDataProvider
 
-#if __has_feature(objc_arc)
 @synthesize response = _response;
 @synthesize data = _data;
-#endif
 
 - (instancetype)initWithURLResponse:(NSURLResponse *)response data:(NSData *)data
 {
@@ -251,21 +213,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return _response.URL.PG_resourceIdentifier;
 }
-#if !__has_feature(objc_arc)
-- (NSURLResponse *)response
-{
-	return [[_response retain] autorelease];
-}
-#endif
-
-//	MARK: -
-
-#if !__has_feature(objc_arc)
-- (NSData *)data
-{
-	return [[_data retain] autorelease];
-}
-#endif
 
 //	MARK: -
 
@@ -282,16 +229,5 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return _response.suggestedFilename.pathExtension.lowercaseString;
 }
-
-//	MARK: - NSObject
-
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-	[_response release];
-	[_data release];
-	[super dealloc];
-}
-#endif
 
 @end

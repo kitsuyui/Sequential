@@ -59,8 +59,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 
 //	MARK: -
 
-#if __has_feature(objc_arc)
-
 @interface PGThumbnailController () <PGFullSizeContentDelegate>
 
 @property (nonatomic, strong) PGBezelPanel *window;
@@ -90,17 +88,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 
 @end
 
-#else
-
-@interface PGThumbnailController(Private) <PGFullSizeContentProtocol>
-
-- (void)_updateInfoWindowFrame;	//	2023/10/02
-- (void)_updateWindowFrame;
-
-@end
-
-#endif
-
 //	MARK: -
 @implementation PGThumbnailController
 
@@ -115,9 +102,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 
 //	MARK: - PGThumbnailController
 
-#if !__has_feature(objc_arc)
-@synthesize displayController = _displayController;
-#endif
 - (void)setDisplayController:(PGDisplayController *)aController
 {
 	if(aController == _displayController) return;
@@ -139,9 +123,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 	self.document = _displayController.activeDocument;
 	[self display];
 }
-#if !__has_feature(objc_arc)
-@synthesize document = _document;
-#endif
 - (void)setDocument:(PGDocument *)aDoc
 {
 	if(aDoc == _document) return;
@@ -179,10 +160,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 }
 - (void)display
 {
-#if !__has_feature(objc_arc)
-	if(_selfRetained) [self autorelease];
-	_selfRetained = NO;
-#endif
 
 	[self.displayController.window addChildWindow:_window ordered:NSWindowAbove];
 	[self _updateWindowFrame];
@@ -197,10 +174,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 }
 - (void)fadeOut
 {
-#if !__has_feature(objc_arc)
-	if(!_selfRetained) [self retain];
-	_selfRetained = YES;
-#endif
 	_infoView.hidden = YES;
 	[_window fadeOut];
 }
@@ -340,9 +313,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 		if(_browserTrackingArea) {
 //NSLog(@"-_browser removeTrackingArea:");
 			[_browser removeTrackingArea:_browserTrackingArea];
-	#if !__has_feature(objc_arc)
-			[_browserTrackingArea release];
-	#endif
 			_browserTrackingArea = nil;
 		}
 #else
@@ -426,11 +396,7 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 - (instancetype)init
 {
 	if((self = [super init])) {
-#if __has_feature(objc_arc)
 		_window = [PGThumbnailBrowser PG_bezelPanel];
-#else
-		_window = [[PGThumbnailBrowser PG_bezelPanel] retain];
-#endif
 		_window.autorecalculatesKeyViewLoop = YES;
 		_window.releasedWhenClosed = NO;
 		_window.delegate = self;
@@ -441,11 +407,7 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 		_browser.delegate = self;
 		_browser.dataSource = self;
 
-#if __has_feature(objc_arc)
 		_infoWindow = [PGThumbnailInfoView PG_bezelPanel];	//	2023/10/02 added
-#else
-		_infoWindow = [[PGThumbnailInfoView PG_bezelPanel] retain];	//	2023/10/02 added
-#endif
 		_infoWindow.autorecalculatesKeyViewLoop = NO;
 		_infoWindow.releasedWhenClosed = NO;
 		_infoView = _infoWindow.contentView;	//	2023/10/02 added
@@ -459,10 +421,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 //NSLog(@"PGThumbnailController -dealloc %p", self);
 	[self PG_removeObserver];
 
-#if !__has_feature(objc_arc)
-	[_infoWindow release];	//	2023/10/02 added
-#endif
-
 	//	2023/08/16 bugfix: stop thumbnail browser from accessing this
 	//	deallocated object
 	[_browser setDelegate:nil];
@@ -473,15 +431,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 	//	2023/08/21 bugfix: stop displaying the thumbnail browser
 	[_window orderOut:self];
 	[_window setDelegate:nil];
-#if !__has_feature(objc_arc)
-	[_window release];
-	#if FULL_HEIGHT_BROWSER_IN_FULLSIZE_CONTENT_MODE
-	[_browserTrackingArea release];
-	#else
-	#endif
-
-	[super dealloc];
-#endif
 }
 
 //	MARK: - <NSWindowDelegate>
@@ -500,10 +449,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 }
 - (void)windowWillClose:(NSNotification *)aNotif
 {
-#if !__has_feature(objc_arc)
-	if(_selfRetained) [self autorelease];
-	_selfRetained = NO;
-#endif
 }
 
 //	MARK: - <NSTrackingArea owner>

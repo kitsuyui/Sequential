@@ -68,8 +68,6 @@ enum {
 	PGNodeLoadingOrReading = PGNodeLoading | PGNodeReading
 }; // PGNodeStatus.
 
-#if __has_feature(objc_arc)
-
 @interface PGNode()
 
 @property (nonatomic, weak) id<PGNodeParenting> parent;
@@ -93,20 +91,6 @@ enum {
 - (void)_noteMenuItemWillBeShown;	//	2026/11/02 added
 
 @end
-
-#else
-
-@interface PGNode(Private)
-
-- (void)_setResourceAdapter:(PGResourceAdapter *)adapter;
-- (void)_stopLoading;
-
-- (void)_updateMenuItem;
-- (void)_updateFileAttributes;
-
-@end
-
-#endif
 
 //	2026/11/02 added
 @interface PGNodeMenuDelegateObject : NSObject <NSMenuDelegate>
@@ -152,19 +136,11 @@ PGNodeMenuDelegate(void)
 {
 	if(!(self = [super init])) return nil;
 	if(!ident) {
-#if __has_feature(objc_arc)
 		self = nil;
-#else
-		[self release];
-#endif
 		return nil;
 	}
 	_parent = parent;
-#if __has_feature(objc_arc)
 	_identifier = ident;
-#else
-	_identifier = [ident retain];
-#endif
 	_menuItem = [[NSMenuItem alloc] init];
 	_menuItem.representedObject = [NSValue valueWithNonretainedObject:self];
 	_menuItem.action = @selector(jumpToPage:);
@@ -174,54 +150,24 @@ PGNodeMenuDelegate(void)
 	[_identifier PG_addObserver:self selector:@selector(identifierDisplayNameDidChange:) name:PGDisplayableIdentifierDisplayNameDidChangeNotification];
 	return self;
 }
-#if !__has_feature(objc_arc)
-- (PGDisplayableIdentifier *)identifier
-{
-	return [[_identifier retain] autorelease];
-}
-#endif
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (PGDataProvider *)dataProvider
-{
-	return [[_dataProvider retain] autorelease];
-}
-#endif
 - (void)setDataProvider:(PGDataProvider *)dp
 {
 	NSParameterAssert(dp);
 	if(dp == _dataProvider) return;
-#if __has_feature(objc_arc)
 	_dataProvider = dp;
-#else
-	[_dataProvider release];
-	_dataProvider = [dp retain];
-#endif
 	[self reload];
 }
 - (void)reload
 {
 	_status |= PGNodeLoading;
-#if !__has_feature(objc_arc)
-	[_potentialAdapters release];
-#endif
 	_potentialAdapters = [[_dataProvider adaptersForNode:self] mutableCopy];
 	[self _setResourceAdapter:_potentialAdapters.lastObject];
 	if(_potentialAdapters.count) [_potentialAdapters removeLastObject];
-#if __has_feature(objc_arc)
 	[_resourceAdapter loadIfNecessary];
-#else
-	[_resourceAdapter loadIfNecessary];
-#endif
 }
-#if !__has_feature(objc_arc)
-- (PGResourceAdapter *)resourceAdapter
-{
-	return [[_resourceAdapter retain] autorelease];
-}
-#endif
 - (void)loadFinishedForAdapter:(PGResourceAdapter *)adapter
 {
 	NSParameterAssert(PGNodeLoading & _status);
@@ -253,23 +199,13 @@ PGNodeMenuDelegate(void)
 {
 	return _viewable ? self : self.parentNode.viewableAncestor;
 }
-#if !__has_feature(objc_arc)
-- (NSMenuItem *)menuItem
-{
-	return [[_menuItem retain] autorelease];
-}
-#endif
 - (BOOL)canBookmark
 {
 	return self.isViewable && self.identifier.hasTarget;
 }
 - (PGBookmark *)bookmark
 {
-#if __has_feature(objc_arc)
 	return [[PGBookmark alloc] initWithNode:self];
-#else
-	return [[[PGBookmark alloc] initWithNode:self] autorelease];
-#endif
 }
 
 //	MARK: -
@@ -367,17 +303,9 @@ PGNodeMenuDelegate(void)
 			data = self.resourceAdapter.data;
 
 			[pboard addTypes:@[NSPasteboardTypeRTFD] owner:nil];
-#if __has_feature(objc_arc)
 			NSFileWrapper *const wrapper = [[NSFileWrapper alloc] initRegularFileWithContents:data];
-#else
-			NSFileWrapper *const wrapper = [[[NSFileWrapper alloc] initRegularFileWithContents:data] autorelease];
-#endif
 			wrapper.preferredFilename = self.identifier.displayName;
-#if __has_feature(objc_arc)
 			NSAttributedString *const string = [NSAttributedString attributedStringWithAttachment:[[NSTextAttachment alloc] initWithFileWrapper:wrapper]];
-#else
-			NSAttributedString *const string = [NSAttributedString attributedStringWithAttachment:[[[NSTextAttachment alloc] initWithFileWrapper:wrapper] autorelease]];
-#endif
 			//	2021/07/21 cannot pass nil to -RTFDFileWrapperFromRange::documentAttributes:
 			//	for the documentAttributes: parameter
 			[pboard setData:[string RTFDFromRange:NSMakeRange(0, string.length) documentAttributes:@{NSDocumentTypeDocumentAttribute:@"some doc type"}] forType:NSPasteboardTypeRTFD];
@@ -448,12 +376,7 @@ PGNodeMenuDelegate(void)
 {
 	if(adapter == _resourceAdapter) return;
 	[_resourceAdapter.activity setParentActivity:nil];
-#if __has_feature(objc_arc)
 	_resourceAdapter = adapter;
-#else
-	[_resourceAdapter release];
-	_resourceAdapter = [adapter retain];
-#endif
 	PGActivity *const parentActivity = self.parentAdapter.activity;
 	_resourceAdapter.activity.parentActivity = parentActivity ? parentActivity : self.document.activity;
 	[self _updateFileAttributes];
@@ -461,9 +384,6 @@ PGNodeMenuDelegate(void)
 }
 - (void)_stopLoading
 {
-#if !__has_feature(objc_arc)
-	[_potentialAdapters release];
-#endif
 	_potentialAdapters = nil;
 	_status &= ~PGNodeLoading;
 	[self noteIsViewableDidChange];
@@ -475,11 +395,7 @@ PGNodeMenuDelegate(void)
 - (void)_updateMenuItem
 {
 	if(!_allowMenuItemUpdates) return;
-#if __has_feature(objc_arc)
 	NSMutableAttributedString *const label = [[self.identifier attributedStringWithAncestory:NO] mutableCopy];
-#else
-	NSMutableAttributedString *const label = [[[[self identifier] attributedStringWithAncestory:NO] mutableCopy] autorelease];
-#endif
 	NSString *info = nil;
 	NSDate *date = nil;
 	PGDataProvider *const dp = self.resourceAdapter.dataProvider;
@@ -489,23 +405,15 @@ PGNodeMenuDelegate(void)
 		case PGSortBySize: info = [@(GetByteSizeForSortingOrDisplay(self.resourceAdapter)) PG_bytesAsLocalizedString]; break;
 		case PGSortByKind: info = dp.kindString; break;
 	}
-#if __has_feature(objc_arc)
 	if(date && !info)
 		info = [NSDateFormatter localizedStringFromDate:date
 											  dateStyle:NSDateFormatterShortStyle
 											  timeStyle:NSDateFormatterShortStyle];
-#else
-	if(date && !info) info = [date PG_localizedStringWithDateStyle:kCFDateFormatterShortStyle timeStyle:kCFDateFormatterShortStyle];
-#endif
 	if(info)
-#if __has_feature(objc_arc)
 		[label appendAttributedString:[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@" (%@)", info]
 																	  attributes:@{
 			NSForegroundColorAttributeName: NSColor.grayColor,
 			NSFontAttributeName: [NSFont boldSystemFontOfSize:12]}]];
-#else
-		[label appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@" (%@)", info] attributes:[NSDictionary dictionaryWithObjectsAndKeys:[NSColor grayColor], NSForegroundColorAttributeName, [NSFont boldSystemFontOfSize:12], NSFontAttributeName, nil]] autorelease]];
-#endif
 	//	2026/11/02 a dot in each Finder tag's color after the name
 	NSArray<NSColor *> *const tagColors = _menuItemShowsTags ? self.identifier.tagColors : nil;
 	if(tagColors.count) [label appendAttributedString:[[NSAttributedString alloc] initWithString:@" "]];
@@ -539,16 +447,6 @@ PGNodeMenuDelegate(void)
 	// Using our generic -PG_removeObserver is about twice as slow as removing the observer for the specific objects we care about. When closing huge folders of thousands of files, this makes a big difference. Even now it's still the slowest part.
 	[_identifier PG_removeObserver:self name:PGDisplayableIdentifierIconDidChangeNotification];
 	[_identifier PG_removeObserver:self name:PGDisplayableIdentifierDisplayNameDidChangeNotification];
-#if !__has_feature(objc_arc)
-	[_identifier release];
-
-	[_dataProvider release];
-	[_potentialAdapters release];
-	[_resourceAdapter release];
-
-	[_menuItem release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - NSObject(NSObject)

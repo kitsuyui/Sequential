@@ -28,7 +28,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGFoundationAdditions.h"
 #import "PGGeometry.h"
 
-#if __has_feature(objc_arc)
 @interface PGOrientationMenuIconCell ()
 
 @property (nonatomic, weak) NSMenuItem *item;
@@ -40,8 +39,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 @end
 
-#endif
-
 //	MARK: -
 @implementation PGOrientationMenuIconCell
 
@@ -50,12 +47,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 + (void)addOrientationMenuIconCellToMenuItem:(NSMenuItem *)anItem
 {
 	if(!anItem.separatorItem)
-#if __has_feature(objc_arc)
 		anItem.attributedTitle = [NSAttributedString PG_attributedStringWithAttachmentCell:[[self alloc] initWithMenuItem:anItem]
 																					 label:anItem.title];
-#else
-		[anItem setAttributedTitle:[NSAttributedString PG_attributedStringWithAttachmentCell:[[[self alloc] initWithMenuItem:anItem] autorelease] label:[anItem title]]];
-#endif
 }
 
 //	MARK: - PGOrientationMenuIconCell

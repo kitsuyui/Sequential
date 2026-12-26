@@ -43,18 +43,6 @@ typedef NS_ENUM(NSInteger, PGRecursionPolicy) {
 @end
 
 @interface PGResourceAdapter : NSObject <PGActivityOwner, PGResourceAdapting, PGResourceAdapterImageGeneratorCompletion>
-#if !__has_feature(objc_arc)
-{
-	@private
-	PGNode *_node;
-	PGDataProvider *_dataProvider;
-	PGActivity *_activity;
-	NSError *_error;
-
-	NSImage *_realThumbnail;
-	NSOperation *_generateImageOperation;	//	2023/10/21 generates full image and/or thumbnail if neither exist
-}
-#endif
 
 + (NSDictionary *)typesDictionary;
 + (NSArray *)supportedFileTypes;
@@ -79,18 +67,10 @@ typedef NS_ENUM(NSInteger, PGRecursionPolicy) {
 - (instancetype)initWithNode:(PGNode *)node dataProvider:(PGDataProvider *)dataProvider NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
-#if __has_feature(objc_arc)
 //	2026/10/28 weak: was strong under ARC, a retain cycle with -[PGNode resourceAdapter]
 //	which leaked every document (and kept its archive files open) after it was closed
 @property (readonly, weak) PGNode *node;
-#else
-@property(readonly) PGNode *node;
-#endif
-#if __has_feature(objc_arc)
 @property(readonly) __kindof PGDataProvider *dataProvider;
-#else
-@property(readonly) id dataProvider;
-#endif
 
 @property(readonly) PGContainerAdapter *containerAdapter;
 @property(readonly) PGContainerAdapter *rootContainerAdapter;

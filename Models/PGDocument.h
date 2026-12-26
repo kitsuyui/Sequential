@@ -55,37 +55,11 @@ extern NSString *const PGDocumentRemovedChildrenKey;
 extern NSString *const PGDocumentUpdateRecursivelyKey;
 
 @interface PGDocument : PGPrefObject <PGActivityOwner, PGNodeParenting>
-#if !__has_feature(objc_arc)
-{
-	@private
-	PGDisplayableIdentifier *_rootIdentifier;
-	PGNode *_node;
-	PGSubscription *_subscription;
-	NSMutableArray *_cachedNodes;
-	NSOperationQueue *_operationQueue;
-
-	PGNode *_storedNode;
-	PGImageView *_storedImageView;
-	NSSize _storedOffset;
-	NSString *_storedQuery;
-	NSRect _storedFrame;
-
-	PGDisplayableIdentifier *_initialIdentifier;
-	BOOL _openedBookmark;
-	PGDisplayController *_displayController;
-	NSMenu *_pageMenu;
-	PGActivity *_activity;
-
-	NSUInteger _processingNodeCount;
-	BOOL _sortedChildrenChanged;
-}
-#endif
 
 - (instancetype)initWithIdentifier:(PGDisplayableIdentifier *)ident;
 - (instancetype)initWithURL:(NSURL *)aURL;
 - (instancetype)initWithBookmark:(PGBookmark *)aBookmark;
 
-#if __has_feature(objc_arc)
 @property (readonly) PGDisplayableIdentifier *rootIdentifier;
 @property (readonly) PGNode *node;
 @property (nonatomic, strong) PGDisplayController *displayController;
@@ -93,14 +67,6 @@ extern NSString *const PGDocumentUpdateRecursivelyKey;
 @property (readonly) NSMenu *pageMenu;
 @property (nonatomic, getter = isProcessingNodes) BOOL processingNodes; // Batch changes for performance.
 @property (readonly) NSInteger folderMaxDepth;	//	2026/10/28 added: PGMaxDepthKey value when created
-#else
-@property(readonly) PGDisplayableIdentifier *rootIdentifier;
-@property(readonly) PGNode *node;
-@property(retain) PGDisplayController *displayController;
-@property(readonly, getter = isOnline) BOOL online;
-@property(readonly) NSMenu *pageMenu;
-@property(getter = isProcessingNodes) BOOL processingNodes; // Batch changes for performance.
-#endif
 
 - (void)getStoredNode:(out PGNode **)outNode imageView:(out PGImageView **)outImageView offset:(out NSSize *)outOffset query:(out NSString **)outQuery; // No arguments may be NULL.
 - (void)storeNode:(PGNode *)node imageView:(PGImageView *)imageView offset:(NSSize)offset query:(NSString *)query;

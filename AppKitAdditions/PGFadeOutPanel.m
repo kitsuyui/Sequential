@@ -27,7 +27,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #define PGFadeOutPanelFrameRate (1.0 / 30.0)
 #define PGFadeOutPanelDuration  0.20
 
-#if __has_feature(objc_arc)
 @interface PGFadeOutPanel ()
 
 @property (readonly) unsigned frameCount;
@@ -35,8 +34,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @property (nonatomic, assign) BOOL savedIgnoresMouseEvents;
 
 @end
-
-#endif
 
 //	MARK: -
 @implementation PGFadeOutPanel
@@ -47,9 +44,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 - (void)fadeOut
 {
-#if !__has_feature(objc_arc)
-	[[self retain] autorelease];
-#endif
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(fadeOut) object:nil];
 	if(!self.isFadingOut) {
 		_savedAlphaValue = self.alphaValue;
@@ -102,9 +96,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)dealloc
 {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self];
-#if !__has_feature(objc_arc)
-	[super dealloc];
-#endif
 }
 
 @end

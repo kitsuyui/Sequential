@@ -123,11 +123,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	NSParameterAssert(image);
 	NSSize const s = image.size;
 	NSRect const r = (NSRect){NSZeroPoint, s};
-#if __has_feature(objc_arc)
 	NSImage *const pattern = [[NSImage alloc] initWithSize:s];
-#else
-	NSImage *const pattern = [[[NSImage alloc] initWithSize:s] autorelease];
-#endif
 	[pattern lockFocus];
 		[self set];
 		NSRectFill(r);
@@ -137,21 +133,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 
 @end
-
-/* @implementation NSControl(PGAppKitAdditions)
-
-- (void)PG_setAttributedStringValue:(NSAttributedString *)anObject
-{
-#if __has_feature(objc_arc)
-	NSMutableAttributedString *const str = [anObject mutableCopy];
-#else
-	NSMutableAttributedString *const str = [[anObject mutableCopy] autorelease];
-#endif
-	[str addAttributes:[[self attributedStringValue] attributesAtIndex:0 effectiveRange:NULL] range:NSMakeRange(0, [str length])];
-	[self setAttributedStringValue:str];
-}
-
-@end */
 
 //	MARK: -
 @implementation NSEvent(PGAppKitAdditions)

@@ -97,11 +97,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		BOOL const e = self.isEnabled;
 		NSColor *const color = self.highlighted ? [NSColor colorWithDeviceWhite:0.8f alpha:0.9f] : [NSColor whiteColor];
 		[(e ? color : [color colorWithAlphaComponent:0.33f]) set];
-#if __has_feature(objc_arc)
 		NSShadow *const shadow = [NSShadow new];
-#else
-		NSShadow *const shadow = [[[NSShadow alloc] init] autorelease];
-#endif
 		shadow.shadowOffset = NSMakeSize(0.0f, -1.0f);
 		shadow.shadowBlurRadius = 2.0f;
 		shadow.shadowColor = [NSColor colorWithDeviceWhite:0.0f alpha:e ? 1.0f : 0.33f];

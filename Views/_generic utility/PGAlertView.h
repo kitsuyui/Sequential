@@ -35,15 +35,6 @@ typedef NS_ENUM(NSUInteger, PGAlertGraphicType) {
 };
 
 @interface PGAlertView : NSView<NSWindowDelegate, PGBezelPanelContentView>
-#if !__has_feature(objc_arc)
-{
-	@private
-	NSMutableArray *_graphicStack;
-	PGAlertGraphic *_currentGraphic;
-	NSUInteger _frameCount;
-	NSTimer *_frameTimer;
-}
-#endif
 
 @property(readonly) PGAlertGraphic *currentGraphic;
 @property(readonly) NSUInteger frameCount;

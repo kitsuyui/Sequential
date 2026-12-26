@@ -54,33 +54,13 @@ typedef NS_ENUM(NSUInteger, PGNodeStatus) {
 };
 
 @interface PGNode : NSObject <PGResourceAdapting>
-#if !__has_feature(objc_arc)
-{
-	@private
-	id<PGNodeParenting> _parent;
-	PGDisplayableIdentifier *_identifier;
-
-	PGDataProvider *_dataProvider;
-	NSMutableArray *_potentialAdapters;
-	PGResourceAdapter *_resourceAdapter; // was: *_adapter;
-	PGNodeStatus _status;
-
-	BOOL _viewable;
-	NSMenuItem *_menuItem;
-	BOOL _allowMenuItemUpdates;
-}
-#endif
 
 + (NSArray *)pasteboardTypes;
 
 - (instancetype)initWithParent:(id<PGNodeParenting>)parent identifier:(PGDisplayableIdentifier *)ident NS_DESIGNATED_INITIALIZER;
 @property(readonly) PGDisplayableIdentifier *identifier;
 
-#if __has_feature(objc_arc)
 @property(nonatomic, strong) PGDataProvider *dataProvider;
-#else
-@property(retain) PGDataProvider *dataProvider;
-#endif
 - (void)reload;
 @property(readonly) PGResourceAdapter *resourceAdapter;
 - (void)loadFinishedForAdapter:(PGResourceAdapter *)adapter;

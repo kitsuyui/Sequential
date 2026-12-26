@@ -26,17 +26,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 @interface PGInspectorPanelController :
 	PGFloatingPanelController <NSTableViewDataSource, NSTableViewDelegate>
-#if !__has_feature(objc_arc)
-{
-	IBOutlet NSTableView *propertiesTable;
-	IBOutlet NSTableColumn *labelColumn;
-	IBOutlet NSTableColumn *valueColumn;
-	IBOutlet NSSearchField *searchField;
-	NSDictionary *_properties;
-	NSDictionary *_matchingProperties;
-	NSArray *_matchingLabels;
-}
-#endif
 
 - (IBAction)changeSearch:(id)sender;
 - (IBAction)copy:(id)sender;

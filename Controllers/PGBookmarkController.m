@@ -84,8 +84,6 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 	return [parentFolder URLByAppendingPathComponent:PGPausedDocumentsFileName isDirectory:NO];
 }
 
-#if __has_feature(objc_arc)
-
 @interface PGBookmarkController()
 
 @property (nonatomic, weak) IBOutlet NSMenuItem *bookmarkItem;
@@ -99,18 +97,6 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 
 @end
 
-#else
-
-@interface PGBookmarkController(Private)
-
-- (void)_updateMenuItemForBookmark:(PGBookmark *)aBookmark;
-- (void)_removeBookmarkAtIndex:(NSUInteger)index; // Removes without updating.
-- (void)_saveBookmarks;
-
-@end
-
-#endif
-
 //	MARK: -
 @implementation PGBookmarkController
 
@@ -118,11 +104,7 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 
 + (PGBookmarkController*)sharedBookmarkController
 {
-#if __has_feature(objc_arc)
 	return sharedBookmarkController ? sharedBookmarkController : [self new];
-#else
-	return sharedBookmarkController ? sharedBookmarkController : [[[self alloc] init] autorelease];
-#endif
 }
 
 //	MARK: - PGBookmarkController
@@ -135,11 +117,7 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 		[[PGDocumentController sharedDocumentController] openDocumentWithBookmark:bookmark display:YES];
 		return;
 	}
-#if __has_feature(objc_arc)
 	NSAlert *const alert = [NSAlert new];
-#else
-	NSAlert *const alert = [[[NSAlert alloc] init] autorelease];
-#endif
 	alert.alertStyle = NSAlertStyleInformational;
 	NSButton *const deleteButton = [alert addButtonWithTitle:NSLocalizedString(@"Delete Bookmark", nil)];
 	NSButton *const cancelButton = [alert addButtonWithTitle:NSLocalizedString(@"Cancel", nil)];
@@ -154,20 +132,10 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (BOOL)deletesBookmarks
-{
-	return _deletesBookmarks;
-}
-#endif
 - (void)setDeletesBookmarks:(BOOL)flag
 {
 	_deletesBookmarks = flag;
-#if __has_feature(objc_arc)
 	_bookmarkItem.title = flag ? NSLocalizedString(@"Delete", @"The title of the bookmarks menu. Two states.") : NSLocalizedString(@"Resume", @"The title of the bookmarks menu. Two states.");
-#else
-	[bookmarkItem setTitle:flag ? NSLocalizedString(@"Delete", @"The title of the bookmarks menu. Two states.") : NSLocalizedString(@"Resume", @"The title of the bookmarks menu. Two states.")];
-#endif
 }
 
 //	MARK: -
@@ -190,23 +158,13 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 - (void)addMenuItemForBookmark:(PGBookmark *)aBookmark
 {
 	NSParameterAssert(aBookmark);
-#if __has_feature(objc_arc)
 	[_emptyMenuItem PG_removeFromMenu];
 	if(_bookmarkMenu.numberOfItems) [_bookmarkMenu itemAtIndex:0].keyEquivalent = @"";
 	NSMenuItem *const item = [NSMenuItem new];
-#else
-	[emptyMenuItem PG_removeFromMenu];
-	if([bookmarkMenu numberOfItems]) [[bookmarkMenu itemAtIndex:0] setKeyEquivalent:@""];
-	NSMenuItem *const item = [[[NSMenuItem alloc] init] autorelease];
-#endif
 	item.target = self;
 	item.action = @selector(open:);
 	item.representedObject = aBookmark;
-#if __has_feature(objc_arc)
 	[_bookmarkMenu insertItem:item atIndex:0];
-#else
-	[bookmarkMenu insertItem:item atIndex:0];
-#endif
 	[aBookmark PG_addObserver:self selector:@selector(bookmarkDidUpdate:) name:PGBookmarkDidUpdateNotification];
 	[self _updateMenuItemForBookmark:aBookmark];
 }
@@ -229,25 +187,15 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 
 - (void)_updateMenuItemForBookmark:(PGBookmark *)aBookmark
 {
-#if __has_feature(objc_arc)
 	NSInteger const index = [_bookmarkMenu indexOfItemWithRepresentedObject:aBookmark];
 	if(-1 == index) return; // Fail gracefully.
 	NSMenuItem *const item = [_bookmarkMenu itemAtIndex:index];
-#else
-	NSInteger const index = [bookmarkMenu indexOfItemWithRepresentedObject:aBookmark];
-	if(-1 == index) return; // Fail gracefully.
-	NSMenuItem *const item = [bookmarkMenu itemAtIndex:index];
-#endif
 	if(!aBookmark.isValid) {
 		[item setAttributedTitle:nil];
 		item.title = [NSString stringWithFormat:NSLocalizedString(@"Missing File %@", @"Bookmark menu item used when the file named %@ cannot be found."), aBookmark.fileIdentifier.displayName];
 		return;
 	}
-#if __has_feature(objc_arc)
 	NSMutableAttributedString *const title = [NSMutableAttributedString new];
-#else
-	NSMutableAttributedString *const title = [[[NSMutableAttributedString alloc] init] autorelease];
-#endif
 	[title appendAttributedString:[aBookmark.documentIdentifier attributedStringWithAncestory:NO]];
 	if(!PGEqualObjects(aBookmark.documentIdentifier, aBookmark.fileIdentifier)) {
 		[title.mutableString appendFormat:@" %C ", (unichar)0x25B8];
@@ -259,13 +207,8 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 {
 	[_bookmarks[index] PG_removeObserver:self name:PGBookmarkDidUpdateNotification];
 	[_bookmarks removeObjectAtIndex:index];
-#if __has_feature(objc_arc)
 	[_bookmarkMenu removeItemAtIndex:_bookmarkMenu.numberOfItems - index - 1];
 	if(!_bookmarks.count) [_bookmarkMenu addItem:_emptyMenuItem];
-#else
-	[bookmarkMenu removeItemAtIndex:[bookmarkMenu numberOfItems] - index - 1];
-	if(![_bookmarks count]) [bookmarkMenu addItem:emptyMenuItem];
-#endif
 }
 
 - (void)_saveBookmarks
@@ -288,11 +231,7 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 {
 	if((self = [super init])) {
 		if(!sharedBookmarkController) {
-#if __has_feature(objc_arc)
 			sharedBookmarkController = self;
-#else
-			sharedBookmarkController = [self retain];
-#endif
 
 		}
 
@@ -318,15 +257,9 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 			NSError* error = nil;
 			NSSet* classes = [NSSet setWithArray:@[[NSMutableArray class], [PGBookmark class]]];
 		//	NSSet* classes = [NSSet setWithArray:@[[NSData class], [NSMutableArray class], [PGBookmark class]]];
-	#if __has_feature(objc_arc)
 			_bookmarks = [NSKeyedUnarchiver unarchivedObjectOfClasses:classes
 															 fromData:bookmarksData
 																error:&error];
-	#else
-			_bookmarks = [[NSKeyedUnarchiver unarchivedObjectOfClasses:classes
-															  fromData:bookmarksData
-																 error:&error] retain];
-	#endif
 		}
 		if(!_bookmarks)
 			_bookmarks = [NSMutableArray new];
@@ -340,20 +273,12 @@ GetBookmarksFileURL(BOOL createParentFolderIfNonExistant) {
 - (void)dealloc
 {
 	[self PG_removeObserver];
-#if !__has_feature(objc_arc)
-	[emptyMenuItem release];
-	[_bookmarks release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - NSObject(NSNibAwaking)
 
 - (void)awakeFromNib
 {
-#if !__has_feature(objc_arc)
-	[emptyMenuItem retain];
-#endif
 	for(PGBookmark *const bookmark in _bookmarks)
 		[self addMenuItemForBookmark:bookmark];
 }

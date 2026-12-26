@@ -28,16 +28,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGFoundationAdditions.h"
 #import "PGZooming.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGURLAlert ()
 
 @property (nonatomic, weak) IBOutlet NSTextField *URLField;
 @property (nonatomic, weak) IBOutlet NSButton *OKButton;
 
 @end
-
-#endif
 
 //	MARK: -
 @implementation PGURLAlert
@@ -60,22 +56,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	BOOL const canceled = [NSApp runModalForWindow:self.window] == NSAlertSecondButtonReturn;
 	[self.window close];
 	if(canceled) return nil;
-#if __has_feature(objc_arc)
 	return [NSURL PG_URLWithString:_URLField.stringValue];
-#else
-	return [NSURL PG_URLWithString:URLField.stringValue];
-#endif
 }
 
 //	MARK: - NSWindowController
 
 - (void)enableOKButton
 {
-#if __has_feature(objc_arc)
 	_OKButton.enabled = [NSURL PG_URLWithString:_URLField.stringValue] != nil;
-#else
-	[OKButton setEnabled:[NSURL PG_URLWithString:[URLField stringValue]] != nil];
-#endif
 }
 
 - (void)windowDidLoad

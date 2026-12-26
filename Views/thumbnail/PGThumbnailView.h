@@ -29,20 +29,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @protocol PGThumbnailViewDelegate;
 
 @interface PGThumbnailView : NSView
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet NSObject<PGThumbnailViewDataSource> * dataSource;
-	IBOutlet NSObject<PGThumbnailViewDelegate> * delegate;
-	IBOutlet id representedObject;
-	PGOrientation _thumbnailOrientation;
-	NSArray *_items;
-	NSMutableSet *_selection;
-	id _selectionAnchor;
-}
-#endif
 
-#if __has_feature(objc_arc)
 @property (nonatomic, weak) IBOutlet NSObject<PGThumbnailViewDataSource> *dataSource;
 @property (nonatomic, weak) IBOutlet NSObject<PGThumbnailViewDelegate> *delegate;
 @property (nonatomic, strong) id representedObject;
@@ -52,16 +39,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @property (nonatomic, copy) NSSet *selection;
 //@property (nonatomic, readonly) NSSet *selection;
 @property (readonly, weak) id selectionAnchor;
-#else
-@property(assign, nonatomic) NSObject<PGThumbnailViewDataSource> *dataSource;
-@property(assign, nonatomic) NSObject<PGThumbnailViewDelegate> *delegate;
-@property(retain, nonatomic) id representedObject;
-@property(assign, nonatomic) PGOrientation thumbnailOrientation;
-
-@property(readonly) NSArray *items;
-@property(copy, nonatomic) NSSet *selection;
-@property(readonly) id selectionAnchor;
-#endif
 - (void)selectItem:(id)item byExtendingSelection:(BOOL)extend;
 - (void)deselectItem:(id)item;
 - (void)toggleSelectionOfItem:(id)item;

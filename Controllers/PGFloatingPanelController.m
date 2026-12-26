@@ -33,8 +33,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 // Other Sources
 #import "PGFoundationAdditions.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGFloatingPanelController ()
 
 //@property (nonatomic, assign, getter = isShown) BOOL shown;
@@ -43,16 +41,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)_updateWithDisplayController:(PGDisplayController *)controller;
 
 @end
-
-#else
-
-@interface PGFloatingPanelController(Private)
-
-- (void)_updateWithDisplayController:(PGDisplayController *)controller;
-
-@end
-
-#endif
 
 //	MARK: -
 @implementation PGFloatingPanelController
@@ -81,12 +69,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 			[self.window performClose:self];
 	}
 }
-#if !__has_feature(objc_arc)
-- (PGDisplayController *)displayController
-{
-	return [[_displayController retain] autorelease];
-}
-#endif
 - (void)toggleShown {
 	[self setShown:!self.shown forFullScreenTransition:NO];
 }
@@ -114,12 +96,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (BOOL)setDisplayControllerReturningWasChanged:(PGDisplayController *)controller
 {
 	if(controller == _displayController) return NO;
-#if __has_feature(objc_arc)
 	_displayController = controller;
-#else
-	[_displayController release];
-	_displayController = [controller retain];
-#endif
 	return YES;
 }
 
@@ -176,15 +153,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return [self initWithWindowNibName:[self nibName]];
 }
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-//	[self PG_removeObserver];	no longer needed
-
-	[_displayController release];
-	[super dealloc];
-}
-#endif
 
 //	MARK: - <NSWindowDelegate>
 

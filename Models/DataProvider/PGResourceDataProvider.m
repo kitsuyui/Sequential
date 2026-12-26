@@ -35,42 +35,24 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 // Other Sources
 #import "PGFoundationAdditions.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGResourceDataProvider ()
 
 @property (nonatomic, strong) NSString *displayableName;
 
 @end
 
-#endif
-
 @implementation PGResourceDataProvider
 
-#if __has_feature(objc_arc)
 @synthesize identifier = _identifier;
-#endif
 
 - (instancetype)initWithResourceIdentifier:(PGResourceIdentifier *)ident displayableName:(NSString *)name
 {
 	if((self = [super init])) {
-#if __has_feature(objc_arc)
 		_identifier = ident;
-#else
-		_identifier = [ident retain];
-#endif
 		_displayableName = [name copy];
 	}
 	return self;
 }
-/* - (id)valueForLSAttributeName:(CFStringRef)name
-{
-	FSRef ref;
-	if(![_identifier getRef:&ref byFollowingAliases:NO]) return nil;
-	id val = nil;
-	if(noErr != LSCopyItemAttribute(&ref, kLSRolesViewer, name, (CFTypeRef *)&val)) return nil;
-	return [val autorelease];
-} */
 
 - (id)valueForResourceKey:(NSURLResourceKey)key {
 	id const prefetched = _resourceValues[key];	//	2026/12/08 added
@@ -89,12 +71,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 //	MARK: - PGDataProvider
 
-#if !__has_feature(objc_arc)
-- (PGResourceIdentifier *)identifier
-{
-	return [[_identifier retain] autorelease];
-}
-#endif
 - (NSString *)displayableName
 {
 //	return _displayableName ? _displayableName : [self valueForLSAttributeName:kLSItemDisplayName];
@@ -130,14 +106,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 //	return [self valueForLSAttributeName:kLSItemContentType];
 	return [self valueForResourceKey:NSURLTypeIdentifierKey];
 }
-/* - (NSString *)MIMEType
-{
-	return [(NSString *)UTTypeCopyPreferredTagWithClass((CFStringRef)[self UTIType], kUTTagClassMIMEType) autorelease];
-}
-- (OSType)typeCode
-{
-	return PGOSTypeFromString([self valueForLSAttributeName:kLSItemFileType]);
-} */
 - (NSString *)extension
 {
 //	return [[self valueForLSAttributeName:kLSItemExtension] lowercaseString];
@@ -172,31 +140,5 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return [[NSWorkspace sharedWorkspace] iconForFile:_identifier.URL.path];
 }
-/* this method does (more or less) the same thing as the superclass, so removed
-- (NSString *)kindString
-{
-	NSString* uniformTypeIdentifier = [self UTIType];
-	NSParameterAssert(uniformTypeIdentifier);
-#if __has_feature(objc_arc)
-	CFStringRef desc = UTTypeCopyDescription((__bridge CFStringRef) uniformTypeIdentifier);
-	NSParameterAssert(desc);
-	return (NSString *)CFBridgingRelease(desc);
-#else
-	CFStringRef desc = UTTypeCopyDescription((CFStringRef) uniformTypeIdentifier);
-	NSParameterAssert(desc);
-	return [(NSString *)desc autorelease];
-#endif
-} */
-
-//	MARK: - NSObject
-
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-	[_identifier release];
-	[_displayableName release];
-	[super dealloc];
-}
-#endif
 
 @end

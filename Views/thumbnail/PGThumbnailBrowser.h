@@ -31,27 +31,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @protocol PGThumbnailBrowserDelegate;
 
 @interface PGThumbnailBrowser : PGColumnView <PGThumbnailViewDelegate>
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet NSObject<PGThumbnailBrowserDataSource, PGThumbnailViewDataSource> *dataSource;
-	IBOutlet NSObject<PGThumbnailBrowserDelegate> *delegate;
-	PGOrientation _thumbnailOrientation;
-	NSUInteger _updateCount;
-}
-#endif
 
-#if __has_feature(objc_arc)
 @property (nonatomic, weak) IBOutlet NSObject<PGThumbnailBrowserDataSource, PGThumbnailViewDataSource> *dataSource;
 @property (nonatomic, weak) IBOutlet NSObject<PGThumbnailBrowserDelegate> *delegate;
 @property (nonatomic, assign) PGOrientation thumbnailOrientation;
 @property (nonatomic, copy) NSSet *selection;
-#else
-@property(nonatomic, assign) NSObject<PGThumbnailBrowserDataSource, PGThumbnailViewDataSource> *dataSource;
-@property(nonatomic, assign) NSObject<PGThumbnailBrowserDelegate> *delegate;
-@property(nonatomic, assign) PGOrientation thumbnailOrientation;
-@property(nonatomic, copy) NSSet *selection;
-#endif
 
 - (void)redisplayItem:(id)item recursively:(BOOL)flag;
 - (void)selectionNeedsDisplay;	//	2023/11/23

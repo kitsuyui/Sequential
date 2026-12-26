@@ -32,23 +32,14 @@ NSString *const PGCFBundleHelpBookNameKey = @"CFBundleHelpBookName";
 
 NSString *PGOSTypeToStringQuoted(OSType type, BOOL flag)
 {
-#if __has_feature(objc_arc)
 	return flag ? NSFileTypeForHFSTypeCode(type) :
 		(NSString *)CFBridgingRelease(UTCreateStringForOSType(type));
-#else
-	return flag ? NSFileTypeForHFSTypeCode(type) :
-		[(NSString *)UTCreateStringForOSType(type) autorelease];
-#endif
 }
 OSType PGOSTypeFromString(NSString *str)
 {
 	if(!str) return 0;
 	switch(str.length) {
-#if __has_feature(objc_arc)
 		case 4: return UTGetOSTypeFromString((__bridge CFStringRef)str);
-#else
-		case 4: return UTGetOSTypeFromString((CFStringRef)str);
-#endif
 		case 6: return NSHFSTypeCodeFromFileType(str);
 		default: return 0;
 	}
@@ -83,11 +74,7 @@ OSType PGOSTypeFromString(NSString *str)
 + (id)PG_arrayWithContentsOfArrays:(NSArray *)first, ...
 {
 	if(!first) return [self array];
-#if __has_feature(objc_arc)
 	NSMutableArray *const result = [first mutableCopy];
-#else
-	NSMutableArray *const result = [[first mutableCopy] autorelease];
-#endif
 	NSArray *array;
 	va_list list;
 	va_start(list, first);
@@ -98,11 +85,7 @@ OSType PGOSTypeFromString(NSString *str)
 
 - (NSArray *)PG_arrayWithUniqueObjects
 {
-#if __has_feature(objc_arc)
 	NSMutableArray *const array = [self mutableCopy];
-#else
-	NSMutableArray *const array = [[self mutableCopy] autorelease];
-#endif
 	NSUInteger i = 0, count;
 	for(; i < (count = array.count); i++)
 		[array removeObject:array[i] inRange:NSMakeRange(i + 1, count - i - 1)];
@@ -126,19 +109,6 @@ OSType PGOSTypeFromString(NSString *str)
 {
 	return [self earlierDate:date] != self;
 }
-#if !__has_feature(objc_arc)
-- (NSString *)PG_localizedStringWithDateStyle:(CFDateFormatterStyle)dateStyle timeStyle:(CFDateFormatterStyle)timeStyle
-{
-	static CFDateFormatterRef f = nil;
-	if(!f || CFDateFormatterGetDateStyle(f) != dateStyle || CFDateFormatterGetTimeStyle(f) != timeStyle) {
-		if(f) CFRelease(f);
-		CFLocaleRef const locale = CFLocaleCopyCurrent();
-		f = CFDateFormatterCreate(kCFAllocatorDefault, locale, dateStyle, timeStyle);
-		CFRelease(locale);
-	}
-	return [(NSString *)CFDateFormatterCreateStringWithDate(kCFAllocatorDefault, f, (CFDateRef)self) autorelease];
-}
-#endif
 
 @end
 
@@ -147,11 +117,7 @@ OSType PGOSTypeFromString(NSString *str)
 
 + (id)PG_errorWithDomain:(NSString *)domain code:(NSInteger)code localizedDescription:(NSString *)desc userInfo:(NSDictionary *)dict
 {
-#if __has_feature(objc_arc)
 	NSMutableDictionary *const d = dict ? [dict mutableCopy] : [NSMutableDictionary new];
-#else
-	NSMutableDictionary *const d = dict ? [[dict mutableCopy] autorelease] : [NSMutableDictionary dictionary];
-#endif
 	[d PG_setObject:desc forKey:NSLocalizedDescriptionKey];
 	return [self errorWithDomain:domain code:code userInfo:d];
 }
@@ -414,11 +380,7 @@ OSType PGOSTypeFromString(NSString *str)
 		scheme = [scanner scanString:@"/" intoString:NULL] || [scanner scanString:@"~" intoString:NULL] ? @"file" : @"http";
 		scanner.scanLocation = 0;
 	} else {
-#if __has_feature(objc_arc)
 		NSMutableCharacterSet *const schemeCharacters = [[NSCharacterSet letterCharacterSet] mutableCopy];
-#else
-		NSMutableCharacterSet *const schemeCharacters = [[[NSCharacterSet letterCharacterSet] mutableCopy] autorelease];
-#endif
 		[schemeCharacters addCharactersInString:@"+-."];
 		if([scheme rangeOfCharacterFromSet:schemeCharacters.invertedSet].location != NSNotFound) return nil;
 		[scanner scanString:@"://" intoString:NULL];
@@ -491,11 +453,7 @@ OSType PGOSTypeFromString(NSString *str)
 			unsigned character;
 			if([hexScanner scanHexInt:&character]) {
 				[hexData appendBytes:&character length:1];
-#if __has_feature(objc_arc)
 				NSString *const hexEncodedString = [[NSString alloc] initWithData:hexData encoding:NSUTF8StringEncoding];
-#else
-				NSString *const hexEncodedString = [[[NSString alloc] initWithData:hexData encoding:NSUTF8StringEncoding] autorelease];
-#endif
 				if(hexEncodedString) {
 					[path appendString:hexEncodedString];
 					hexData.length = 0;

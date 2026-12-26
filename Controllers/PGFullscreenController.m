@@ -40,8 +40,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 // Models
 #import "PGDocument.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGFullscreenController ()
 
 @property (nonatomic, assign) BOOL isExitingFullscreen;
@@ -52,18 +50,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)_showMenuBar;
 
 @end
-
-#else
-
-@interface PGFullscreenController(Private)
-
-- (void)_setMenuBarHidden:(BOOL)hidden delayed:(BOOL)delayed; // Delaying prevents the menu bar from messing up when the application unhides on Leopard.
-- (void)_hideMenuBar;
-- (void)_showMenuBar;
-
-@end
-
-#endif
 
 //	MARK: -
 @implementation PGFullscreenController
@@ -135,11 +121,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	if(document || _isExitingFullscreen) return [super setActiveDocument:document closeIfAppropriate:NO];
 	if(!self.activeDocument) return NO;
-#if __has_feature(objc_arc)
 	NSMutableArray *const docs = [[PGDocumentController sharedDocumentController].documents mutableCopy];
-#else
-	NSMutableArray *const docs = [[[[PGDocumentController sharedDocumentController] documents] mutableCopy] autorelease];
-#endif
 	PGDocument *const nextDoc = [[PGDocumentController sharedDocumentController] next:YES documentBeyond:self.activeDocument];
 	[docs removeObjectIdenticalTo:self.activeDocument];
 	[super setActiveDocument:nextDoc closeIfAppropriate:NO]; // PGDocumentController knows when to close us, so don't close ourselves.
@@ -169,13 +151,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 - (void)windowDidLoad
 {
-#if __has_feature(objc_arc)
 	NSWindow *const window = [[PGFullscreenWindow alloc] initWithScreen:[PGPreferenceWindowController.sharedPrefController displayScreen]];
 	NSView *const content = self.window.contentView;
-#else
-	NSWindow *const window = [[[PGFullscreenWindow alloc] initWithScreen:[[PGPreferenceWindowController sharedPrefController] displayScreen]] autorelease];
-	NSView *const content = [[[[self window] contentView] retain] autorelease];
-#endif
 	[self.window setContentView:nil];
 	window.contentView = content;
 	window.delegate = self.window.delegate;
@@ -205,10 +182,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	[self PG_cancelPreviousPerformRequests];
 	[self PG_removeObserver];
 	[_shieldWindows makeObjectsPerformSelector:@selector(close)];
-#if !__has_feature(objc_arc)
-	[_shieldWindows release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - <NSWindowDelegate>
@@ -232,13 +205,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 	if(!dim) return;
 	[_shieldWindows makeObjectsPerformSelector:@selector(close)];
-#if !__has_feature(objc_arc)
-	[_shieldWindows release];
-#endif
 	_shieldWindows = [NSMutableArray new];
 	for(NSScreen *const screen in [NSScreen screens]) {
 		if(displayScreen == screen) continue;
-#if __has_feature(objc_arc)
 		NSWindow *const w = [[NSWindow alloc] initWithContentRect:screen.frame
 		// Use borderless windows instead of CGSetDisplayTransferByFormula() so that
 		// 1. the menu bar remains visible (if it's on a different screen), and
@@ -246,9 +215,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 														styleMask:NSWindowStyleMaskBorderless
 														  backing:NSBackingStoreBuffered
 															defer:YES];
-#else
-		NSWindow *const w = [[[NSWindow alloc] initWithContentRect:[screen frame] styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:YES] autorelease]; // Use borderless windows instead of CGSetDisplayTransferByFormula() so that 1. the menu bar remains visible (if it's on a different screen), and 2. the user can't click on things that can't be seen.
-#endif
 		[w setReleasedWhenClosed:NO];
 		w.backgroundColor = [NSColor blackColor];
 		[w setHasShadow:NO];
@@ -263,9 +229,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		return;
 	[self _setMenuBarHidden:NO delayed:YES];
 	[_shieldWindows makeObjectsPerformSelector:@selector(close)];
-#if !__has_feature(objc_arc)
-	[_shieldWindows release];
-#endif
 	_shieldWindows = nil;
 }
 

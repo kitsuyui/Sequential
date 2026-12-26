@@ -60,8 +60,6 @@ static NSString *const PGCFBundleTypeExtensionsKey = @"CFBundleTypeExtensions";
 - (instancetype)init NS_UNAVAILABLE;
 @end
 
-#if __has_feature(objc_arc)
-
 @interface PGResourceAdapter ()
 
 @property (nonatomic, strong) PGActivity *activity;
@@ -71,16 +69,6 @@ static NSString *const PGCFBundleTypeExtensionsKey = @"CFBundleTypeExtensions";
 - (void)_stopGeneratingImagesInOperation:(NSOperation *)operation;
 
 @end
-
-#else
-
-@interface PGResourceAdapter (Private)
-
-- (void)_stopGeneratingImagesInOperation:(NSOperation *)operation;
-
-@end
-
-#endif
 
 //	MARK: -
 @implementation PGResourceAdapter
@@ -123,11 +111,7 @@ static NSString *const PGCFBundleTypeExtensionsKey = @"CFBundleTypeExtensions";
 {
 	if((self = [super init])) {
 		_node = node;
-#if __has_feature(objc_arc)
 		_dataProvider = dataProvider;
-#else
-		_dataProvider = [dataProvider retain];
-#endif
 		_activity = [[PGActivity alloc] initWithOwner:self];
 	}
 	return self;
@@ -340,12 +324,6 @@ static NSUInteger PGSuspendedLoadingDeferredContainers = 0;	//	2026/12/08 added
 	thumbnail.size	=	NSMakeSize(PGThumbnailSize, PGThumbnailSize);
 	return thumbnail;
 }
-#if !__has_feature(objc_arc)
-- (NSImage *)realThumbnail
-{
-	return [[_realThumbnail retain] autorelease];
-}
-#endif
 - (void)_setRealThumbnail:(NSImage *)anImage
 {
 	//	2023/10/22 if this adapter represents a container (such as a PDF file), allow
@@ -356,12 +334,7 @@ static NSUInteger PGSuspendedLoadingDeferredContainers = 0;	//	2026/12/08 added
 		return;
 
 	if(anImage != _realThumbnail) {
-#if __has_feature(objc_arc)
 		_realThumbnail = anImage;
-#else
-		[_realThumbnail release];
-		_realThumbnail = [anImage retain];
-#endif
 		[self.document noteNodeThumbnailDidChange:self.node recursively:NO];
 		//	2026/10/28 folders and archives show the thumbnail of their first page
 		for(PGResourceAdapter *ancestor = self.parentAdapter; ancestor; ancestor = ancestor.parentAdapter)
@@ -377,9 +350,6 @@ static NSUInteger PGSuspendedLoadingDeferredContainers = 0;	//	2026/12/08 added
 	if(!self.canGenerateRealThumbnail) return;
 
 	[self _stopGeneratingImagesInOperation:_generateImageOperation];
-#if !__has_feature(objc_arc)
-	[_realThumbnail release];
-#endif
 	_realThumbnail = nil;
 
 	(void)self.thumbnail;
@@ -547,9 +517,6 @@ static NSUInteger PGSuspendedLoadingDeferredContainers = 0;	//	2026/12/08 added
 
 	if(_generateImageOperation) {
 		[_generateImageOperation cancel];
-#if !__has_feature(objc_arc)
-		[_generateImageOperation release];
-#endif
 		_generateImageOperation = nil;
 	}
 }
@@ -560,7 +527,6 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 	if(!imageRep) return nil;
 	NSSize const originalSize = PGRotated90CCW & orientation ? NSMakeSize(imageRep.pixelsHigh, imageRep.pixelsWide) : NSMakeSize(imageRep.pixelsWide, imageRep.pixelsHigh);
 	NSSize const s = PGIntegralSize(PGScaleSizeByFloat(originalSize, MIN(1.0f, MIN(size.width / originalSize.width, size.height / originalSize.height))));
-#if __has_feature(objc_arc)
 	NSBitmapImageRep *const thumbRep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
 																			   pixelsWide:s.width
 																			   pixelsHigh:s.height
@@ -571,9 +537,6 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 																		   colorSpaceName:NSDeviceRGBColorSpace
 																			  bytesPerRow:0
 																			 bitsPerPixel:0];
-#else
-	NSBitmapImageRep *const thumbRep = [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:s.width pixelsHigh:s.height bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0] autorelease];
-#endif
 	if(!thumbRep) return nil;
 	NSGraphicsContext *const context = [NSGraphicsContext graphicsContextWithBitmapImageRep:thumbRep];
 	[NSGraphicsContext setCurrentContext:context];
@@ -599,11 +562,7 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 	if(!thumbRep || operation.cancelled)
 		return;
 
-#if __has_feature(objc_arc)
 	NSImage *const thumbImage = [[NSImage alloc] initWithSize:NSMakeSize(thumbRep.pixelsWide, thumbRep.pixelsHigh)];
-#else
-	NSImage *const thumbImage = [[[NSImage alloc] initWithSize:NSMakeSize([thumbRep pixelsWide], [thumbRep pixelsHigh])] autorelease];
-#endif
 	if(!thumbImage || operation.cancelled)
 		return;
 	[thumbImage addRepresentation:thumbRep];
@@ -624,25 +583,13 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 - (instancetype)init
 {
 	PGAssertNotReached(@"Invalid initializer, use -initWithNode:dataProvider: instead.");
-#if __has_feature(objc_arc)
 	self = nil;
-#else
-	[self release];
-#endif
 	return nil;
 }
 - (void)dealloc
 {
 	[_activity invalidate];
 
-#if !__has_feature(objc_arc)
-	[_dataProvider release];
-	[_activity release];
-	[_error release];
-	[_realThumbnail release];
-	[_generateImageOperation release];	//	2023/10/21
-	[super dealloc];
-#endif
 }
 
 //	MARK: - <NSObject>
@@ -654,12 +601,6 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 
 //	MARK: - <PGActivityOwner>
 
-#if !__has_feature(objc_arc)
-- (PGActivity *)activity
-{
-	return [[_activity retain] autorelease];
-}
-#endif
 - (NSString *)descriptionForActivity:(PGActivity *)activity
 {
 	return self.node.identifier.displayName;
@@ -708,23 +649,11 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 - (instancetype)initWithResourceAdapter:(NSObject<PGResourceAdapterImageGeneratorCompletion, PGResourceAdapterImageGeneration> *)adapter
 {
 	if((self = [super init])) {
-#if __has_feature(objc_arc)
 		_adapter = adapter;
-#else
-		_adapter = [adapter retain];
-#endif
 		_thumbnailOnly = [adapter respondsToSelector:@selector(shouldGenerateThumbnailOnly)] && [adapter shouldGenerateThumbnailOnly];
 	}
 	return self;
 }
-
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-	[_adapter release];
-	[super dealloc];
-}
-#endif
 
 //	MARK: NSOperation
 
@@ -835,11 +764,7 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 {
 	NSMutableArray *const adapters = [NSMutableArray array];
 	for(Class const class in [self adapterClassesForNode:node])
-#if __has_feature(objc_arc)
 		[adapters addObject:[[class alloc] initWithNode:node dataProvider:self]];
-#else
-		[adapters addObject:[[[class alloc] initWithNode:node dataProvider:self] autorelease]];
-#endif
 	return adapters;
 }
 

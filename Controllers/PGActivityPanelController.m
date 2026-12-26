@@ -34,8 +34,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGFoundationAdditions.h"
 #import "PGGeometry.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGActivityPanelController ()
 
 @property (nonatomic, weak) IBOutlet NSOutlineView *activityOutline;
@@ -48,55 +46,28 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 @end
 
-#else
-
-@interface PGActivityPanelController(Private)
-
-- (void)_update;
-
-@end
-
-#endif
-
 //	MARK: -
 @implementation PGActivityPanelController
 
 - (IBAction)cancelLoad:(id)sender
 {
-#if __has_feature(objc_arc)
 	NSIndexSet *const indexes = _activityOutline.selectedRowIndexes;
-#else
-	NSIndexSet *const indexes = [activityOutline selectedRowIndexes];
-#endif
 	NSUInteger i = indexes.firstIndex;
 	for(; NSNotFound != i; i = [indexes indexGreaterThanIndex:i])
-#if __has_feature(objc_arc)
 		[[_activityOutline itemAtRow:i] cancel:sender];
-#else
-		[[activityOutline itemAtRow:i] cancel:sender];
-#endif
 }
 
 //	MARK: - PGActivityPanelController(Private)
 
 - (void)_update
 {
-#if __has_feature(objc_arc)
 	[_activityOutline reloadData];
 	[_activityOutline expandItem:nil expandChildren:YES];
-#else
-	[activityOutline reloadData];
-	[activityOutline expandItem:nil expandChildren:YES];
-#endif
 }
 
 - (void)_enableCancelButton
 {
-#if __has_feature(objc_arc)
 	_cancelButton.enabled = _activityOutline.selectedRowIndexes.count > 0;
-#else
-	[cancelButton setEnabled:[[activityOutline selectedRowIndexes] count] > 0];
-#endif
 }
 
 //	MARK: - NSObject(NSOutlineViewNotifications)
@@ -114,19 +85,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 - (void)windowWillShow
 {
-#if __has_feature(objc_arc)
 	_updateTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 target:self selector:@selector(_update) userInfo:nil repeats:YES];
-#else
-	_updateTimer = [[NSTimer scheduledTimerWithTimeInterval:1.0 target:self selector:@selector(_update) userInfo:nil repeats:YES] retain];
-#endif
 	[self _update];
 }
 - (void)windowWillClose
 {
 	[_updateTimer invalidate];
-#if !__has_feature(objc_arc)
-	[_updateTimer release];
-#endif
 	_updateTimer = nil;
 }
 
@@ -135,11 +99,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)windowDidLoad
 {
 	[super windowDidLoad];
-#if __has_feature(objc_arc)
 	_progressColumn.dataCell = [PGProgressIndicatorCell new];
-#else
-	[progressColumn setDataCell:[[[PGProgressIndicatorCell alloc] init] autorelease]];
-#endif
 	[self _enableCancelButton];	//	[self outlineViewSelectionDidChange:nil];
 }
 
@@ -148,9 +108,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)dealloc
 {
 	[self windowWillClose];
-#if !__has_feature(objc_arc)
-	[super dealloc];
-#endif
 }
 
 //	MARK: - id<NSOutlineViewDataSource>
@@ -175,33 +132,17 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
  objectValueForTableColumn:(nullable NSTableColumn *)tableColumn
 					byItem:(nullable id)item
 {
-#if __has_feature(objc_arc)
 	if(tableColumn == _identifierColumn)
-#else
-	if(tableColumn == identifierColumn)
-#endif
 	{
 		static NSDictionary *attrs = nil;
 		if(!attrs) {
-#if __has_feature(objc_arc)
 			NSMutableParagraphStyle *const style = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
-#else
-			NSMutableParagraphStyle *const style = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
-#endif
 			style.tighteningFactorForTruncation = 0.3f;
 			style.lineBreakMode = NSLineBreakByTruncatingMiddle;
 			attrs = @{NSParagraphStyleAttributeName: style};
 		}
-#if __has_feature(objc_arc)
 		return [[NSAttributedString alloc] initWithString:[item activityDescription] attributes:attrs];
-#else
-		return [[[NSAttributedString alloc] initWithString:[item activityDescription] attributes:attrs] autorelease];
-#endif
-#if __has_feature(objc_arc)
 	} else if(tableColumn == _progressColumn) {
-#else
-	} else if(tableColumn == progressColumn) {
-#endif
 		return @(((PGActivity*) item).progress);
 	}
 	return nil;
@@ -214,11 +155,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 			  viewForTableColumn:(nullable NSTableColumn *)tableColumn
 							item:(id)item
 {
-#if __has_feature(objc_arc)
 	NSTextField*	result = [NSTextField new];
-#else
-	NSTextField*	result = [[NSTextField new] autorelease];
-#endif
 	result.drawsBackground	=	NO;
 	result.bordered			=	NO;
 	result.bezeled			=	NO;
@@ -227,11 +164,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	result.font				=	[NSFont systemFontOfSize:0.0];
 	result.alignment		=	NSTextAlignmentLeft;
 
-#if __has_feature(objc_arc)
 	if(tableColumn == _progressColumn)
-#else
-	if(tableColumn == progressColumn)
-#endif
 	{
 		PGActivity*		ai		=	(PGActivity*) item;
 		if(!ai.progress || 0 != [ai childActivities:YES].count)

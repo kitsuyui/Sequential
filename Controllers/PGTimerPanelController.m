@@ -38,8 +38,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGFoundationAdditions.h"
 #import "PGGeometry.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGTimerPanelController ()
 
 @property (nonatomic, weak) IBOutlet PGTimerButton *timerButton;
@@ -49,18 +47,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @property (nonatomic, strong) NSTimer *updateTimer;
 
 @end
-
-#else
-
-@interface PGTimerPanelController(Private)
-
-@property(readonly) PGPrefObject *_currentPrefObject;
-- (void)_update;
-- (void)_updateOnTimer:(NSTimer *)timer;
-
-@end
-
-#endif
 
 //	MARK: -
 @implementation PGTimerPanelController
@@ -98,32 +84,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	BOOL const run = d.timerRunning;
 	if(!self.shown || !run) {
 		[_updateTimer invalidate];
-#if !__has_feature(objc_arc)
-		[_updateTimer release];
-#endif
 		_updateTimer = nil;
 	} else if(!_updateTimer) {
-#if __has_feature(objc_arc)
 		_updateTimer = [NSTimer scheduledTimerWithTimeInterval:PGAnimationFramerate
 														target:self
 													  selector:@selector(_updateOnTimer:)
 													  userInfo:nil
 													   repeats:YES];
-#else
-		_updateTimer = [[NSTimer scheduledTimerWithTimeInterval:PGAnimationFramerate
-														 target:self
-													   selector:@selector(_updateOnTimer:)
-													   userInfo:nil
-														repeats:YES] retain];
-#endif
 	}
-#if __has_feature(objc_arc)
 	_timerButton.enabled = !!d;
 	_timerButton.iconType = run ? AEStopIcon : AEPlayIcon;
-#else
-	[timerButton setEnabled:!!d];
-	[timerButton setIconType:run ? AEStopIcon : AEPlayIcon];
-#endif
 	[self _updateOnTimer:nil];
 }
 - (void)_updateOnTimer:(NSTimer *)timer
@@ -135,7 +105,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		NSDate *const fireDate = self.displayController.nextTimerFireDate;
 		timeRemaining = MAX(0.0f, fireDate ? [fireDate timeIntervalSinceNow] : 0.0f);
 	}
-#if __has_feature(objc_arc)
 	_timerButton.progress = running ? (CGFloat)((interval - timeRemaining) / interval) : 0.0f;
 	_remainingField.stringValue = [NSString localizedStringWithFormat:NSLocalizedString(@"%.1f seconds", @"Display string for timer intervals. %.1f is replaced with the remaining seconds and tenths of seconds."), timeRemaining];
 	if(!timer) {
@@ -143,15 +112,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		_intervalSlider.doubleValue = interval;
 		_intervalSlider.enabled = !!self.displayController;
 	}
-#else
-	[timerButton setProgress:running ? (CGFloat)((interval - timeRemaining) / interval) : 0.0f];
-	[remainingField setStringValue:[NSString localizedStringWithFormat:NSLocalizedString(@"%.1f seconds", @"Display string for timer intervals. %.1f is replaced with the remaining seconds and tenths of seconds."), timeRemaining]];
-	if(!timer) {
-		[totalField setStringValue:[NSString localizedStringWithFormat:NSLocalizedString(@"%.1f seconds", @"Display string for timer intervals. %.1f is replaced with the remaining seconds and tenths of seconds."), interval]];
-		[intervalSlider setDoubleValue:interval];
-		[intervalSlider setEnabled:!![self displayController]];
-	}
-#endif
 }
 
 //	MARK: - PGFloatingPanelController
@@ -197,10 +157,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	[self PG_removeObserver];
 	[_updateTimer invalidate];
 
-#if !__has_feature(objc_arc)
-	[_updateTimer release];
-	[super dealloc];
-#endif
 }
 
 @end
