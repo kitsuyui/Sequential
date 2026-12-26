@@ -35,6 +35,31 @@ static void CheckOrientation(NSBitmapImageRep *source, PGOrientation orientation
 	}
 }
 
+static void CheckZoomedCorners(NSBitmapImageRep *source, NSInteger scale)
+{
+	PGImageView *view = [[PGImageView alloc] initWithFrame:NSZeroRect];
+	[view setImageRep:source orientation:PGUpright size:NSMakeSize(160, 96)];
+	view.antialiasWhenUpscaling = NO;
+	assert(view.interpolation == NSImageInterpolationNone);
+	view.antialiasWhenUpscaling = YES;
+	assert(view.interpolation == NSImageInterpolationHigh);
+
+	// The rounded mask only applies when both dimensions exceed 64 points.
+	for(NSNumber *rounded in @[@YES, @NO, @YES]) {
+		view.usesRoundedCorners = rounded.boolValue;
+		NSBitmapImageRep *result = Bitmap(160 * scale, 96 * scale);
+		[NSGraphicsContext saveGraphicsState];
+		NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:result];
+		CGContextRef context = NSGraphicsContext.currentContext.CGContext;
+		CGContextScaleCTM(context, scale, scale);
+		CGContextClearRect(context, view.bounds);
+		[view drawRect:view.bounds];
+		[NSGraphicsContext restoreGraphicsState];
+		assert([result colorAtX:80 * scale y:48 * scale].alphaComponent == 1);
+		assert(([result colorAtX:0 y:0].alphaComponent < 0.5) == rounded.boolValue);
+	}
+}
+
 static void CheckSpinner(void)
 {
 	NSBitmapImageRep *result = Bitmap(32, 32);
@@ -67,6 +92,7 @@ int main(void)
 				[source setPixel:pixel atX:x y:y];
 			}
 		for(NSInteger scale = 1; scale <= 2; scale++) {
+			CheckZoomedCorners(source, scale);
 			CheckOrientation(source, PGUpright, scale, (unsigned char[]){ 0, 1, 2, 3 });
 			CheckOrientation(source, PGFlippedHorz, scale, (unsigned char[]){ 1, 0, 3, 2 });
 			CheckOrientation(source, PGRotated90CW, scale, (unsigned char[]){ 2, 0, 3, 1 });

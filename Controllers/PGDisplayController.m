@@ -1520,7 +1520,6 @@ PGFinderTagImage(NSColor *color)
 - (BOOL)zoomKeyDown:(NSEvent *)firstEvent
 {
 	[NSCursor setHiddenUntilMouseMoves:YES];
-	[_imageView setUsesCaching:NO];
 	[NSEvent startPeriodicEventsAfterDelay:0.0f withPeriod:PGAnimationFramerate];
 	NSEvent *latestEvent = firstEvent;
 	PGZoomDirection dir = PGZoomNone;
@@ -1553,7 +1552,6 @@ PGFinderTagImage(NSColor *color)
 	} while(!stop && (latestEvent = [self.window nextEventMatchingMask:NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskPeriodic untilDate:[NSDate distantFuture] inMode:NSEventTrackingRunLoopMode dequeue:YES]));
 	[NSEvent stopPeriodicEvents];
 	[self.window discardEventsMatchingMask:NSEventMaskAny beforeEvent:latestEvent];
-	[_imageView setUsesCaching:YES];
 	return didAnything;
 }
 
@@ -3619,7 +3617,6 @@ GetNotchHeight(NSScreen* screen) {
 }
 - (void)clipView:(PGClipView *)sender magnifyBy:(CGFloat)amount
 {
-	[_imageView setUsesCaching:NO];
 	[self.activeDocument setImageScaleFactor:MAX(PGScaleMin, MIN([_imageView averageScaleFactor] * (amount / 500.0f + 1.0f), PGScaleMax))];
 }
 - (void)clipView:(PGClipView *)sender rotateByDegrees:(CGFloat)amount
@@ -3628,7 +3625,6 @@ GetNotchHeight(NSScreen* screen) {
 }
 - (void)clipViewGestureDidEnd:(PGClipView *)sender
 {
-	[_imageView setUsesCaching:YES];
 	CGFloat const deg = _imageView.rotationInDegrees;
 	_imageView.rotationInDegrees = 0.0f;
 	PGOrientation o;
