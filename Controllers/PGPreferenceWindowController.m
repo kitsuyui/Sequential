@@ -86,7 +86,23 @@ static PGPreferenceWindowController *PGSharedPrefController = nil;
 @end
 
 //	MARK: -
+@interface PGColorTransformer : NSSecureUnarchiveFromDataTransformer
+@end
+
+@implementation PGColorTransformer
++ (NSArray<Class> *)allowedTopLevelClasses
+{
+	return @[NSColor.class];
+}
+@end
+
 @implementation PGPreferenceWindowController
+
++ (void)initialize
+{
+	if(self == PGPreferenceWindowController.class)
+		[NSValueTransformer setValueTransformer:[PGColorTransformer new] forName:@"PGColorTransformer"];
+}
 
 //	MARK: +PGPreferenceWindowController
 

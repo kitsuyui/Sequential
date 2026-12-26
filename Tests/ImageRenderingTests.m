@@ -1,5 +1,6 @@
 // Check the real image view without relying on fonts, display profiles or golden files.
 #import "image/PGImageView.h"
+#import "PGAppKitAdditions.h"
 #include <assert.h>
 
 static NSBitmapImageRep *Bitmap(NSInteger width, NSInteger height)
@@ -34,10 +35,31 @@ static void CheckOrientation(NSBitmapImageRep *source, PGOrientation orientation
 	}
 }
 
+static void CheckSpinner(void)
+{
+	NSBitmapImageRep *result = Bitmap(32, 32);
+	[NSGraphicsContext saveGraphicsState];
+	NSGraphicsContext.currentContext = [NSGraphicsContext graphicsContextWithBitmapImageRep:result];
+	CGContextClearRect(NSGraphicsContext.currentContext.CGContext, CGRectMake(0, 0, 32, 32));
+	CGFloat const width = NSBezierPath.defaultLineWidth;
+	NSLineCapStyle const cap = NSBezierPath.defaultLineCapStyle;
+	NSBezierPath.defaultLineWidth = 3;
+	NSBezierPath.defaultLineCapStyle = NSLineCapStyleSquare;
+	[NSBezierPath PG_drawSpinnerInRect:NSMakeRect(5, 5, 22, 22) startAtPetal:0];
+	assert(NSBezierPath.defaultLineWidth == 3);
+	assert(NSBezierPath.defaultLineCapStyle == NSLineCapStyleSquare);
+	NSBezierPath.defaultLineWidth = width;
+	NSBezierPath.defaultLineCapStyle = cap;
+	[NSGraphicsContext restoreGraphicsState];
+	assert([result colorAtX:24 y:16].alphaComponent > 0);
+	assert([result colorAtX:16 y:16].alphaComponent == 0);
+}
+
 int main(void)
 {
 	@autoreleasepool {
 		[NSApplication sharedApplication];
+		CheckSpinner();
 		NSBitmapImageRep *source = Bitmap(80, 48);
 		for(int x = 0; x < 80; x++)
 			for(int y = 0; y < 48; y++) {
