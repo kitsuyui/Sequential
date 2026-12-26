@@ -29,14 +29,14 @@ if [[ -s "$scratch/entitlements" ]]; then
     exit 1
 fi
 otool -L "$app/Contents/MacOS/Sequential" > "$scratch/libraries"
-if grep -q 'WebKit.framework' "$scratch/libraries"; then
-    echo 'Unexpected WebKit dependency' >&2
+if grep -E '/(WebKit|Carbon)\.framework/' "$scratch/libraries" >&2; then
+    echo 'Unexpected WebKit or Carbon dependency' >&2
     exit 1
 fi
 
 python3 -I Tests/make-fixtures.py "$scratch"
 flags=(-arch "$arch" -O2 -fobjc-arc -I Dependencies -I Models/Adapter -ObjC
-       -L "$products" -lXADMaster -lUniversalDetector -lz -lbz2 -lc++ -framework AppKit -framework Carbon)
+       -L "$products" -lXADMaster -lUniversalDetector -lz -lbz2 -lc++ -framework AppKit)
 xcrun clang Tests/ArchiveReaderTests.m Models/Adapter/PGArchiveReader.m "${flags[@]}" -o "$scratch/reader"
 "$scratch/reader" test "$scratch/entries.cbz"
 "$scratch/reader" test "$scratch/pages.cbz"
@@ -55,7 +55,7 @@ grep -v '/main.o$' "$objects/Sequential.LinkFileList" > "$scratch/objects"
 compile_appkit_test() {
     xcrun clang "$1" -filelist "$scratch/objects" "${flags[@]}" \
         -include Sequential_Prefix.pch -I Models -I Models/Node -I Models/DataProvider \
-        -I 'Other Sources' -I Controllers -I Views -I Views/info -I AppKitAdditions \
+        -I 'Other Sources' -I Controllers -I Views -I Views/info -I Views/thumbnail -I AppKitAdditions \
         -framework AVKit -framework AVFoundation -framework CoreMedia -framework QuartzCore \
         -framework UniformTypeIdentifiers -o "$bundle/MacOS/$2"
 }
@@ -70,6 +70,9 @@ compile_appkit_test Tests/ViewerInteractionTests.m Sequential
 
 compile_appkit_test Tests/PanelTests.m PanelTests
 "$bundle/MacOS/PanelTests"
+
+compile_appkit_test Tests/FullscreenPresentationTests.m FullscreenPresentationTests
+"$bundle/MacOS/FullscreenPresentationTests"
 
 compile_appkit_test Tests/DelayedPerformingTests.m DelayedPerformingTests
 "$bundle/MacOS/DelayedPerformingTests"

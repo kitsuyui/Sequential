@@ -161,10 +161,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 	return nil;
 }
 - (void)setBookmarkDataIfNeeded:(NSData *)bookmark {}	//	2026/12/08 added
-- (BOOL)getRef:(out FSRef *)outRef byFollowingAliases:(BOOL)flag
-{
-	return NO;
-}
 
 //	MARK: -
 
@@ -434,10 +430,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 {
 	[_identifier setBookmarkDataIfNeeded:bookmark];
 }
-/* - (BOOL)getRef:(out FSRef *)outRef byFollowingAliases:(BOOL)flag
-{
-	return [_identifier getRef:outRef byFollowingAliases:flag];
-} */
 
 //	MARK: -
 
@@ -567,7 +559,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 }
 - (BOOL)hasTarget
 {
-//	return [self getRef:NULL byFollowingAliases:NO validate:YES];
 	NSError* error = nil;
 	return [self.URL checkResourceIsReachableAndReturnError:&error];
 }
@@ -614,10 +605,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 
 	return url;
 }
-/* - (BOOL)getRef:(out FSRef *)outRef byFollowingAliases:(BOOL)flag
-{
-	return [self getRef:outRef byFollowingAliases:flag validate:YES];
-} */
 
 //	MARK: - <NSSecureCoding>	//	NSCoding
 

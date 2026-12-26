@@ -2,6 +2,7 @@
 // archive, image queue, notification and thumbnail paths without a window.
 #import "PGDocument.h"
 #import "PGNode.h"
+#import "PGResourceIdentifier.h"
 #import "PGResourceAdapter.h"
 #import "PGContainerAdapter.h"
 #include <assert.h>
@@ -40,6 +41,9 @@ int main(int argc, const char **argv)
 		[NSApplication sharedApplication];
 		NSURL *URL = [NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[1]]];
 		PGDocument *doc = [[PGDocument alloc] initWithURL:URL];
+		assert(doc.rootIdentifier.isFileIdentifier && doc.rootIdentifier.hasTarget);
+		// Bookmark resolution can expand symlinks in the temporary directory.
+		assert([doc.rootIdentifier.URL.URLByResolvingSymlinksInPath isEqual:URL.URLByResolvingSymlinksInPath]);
 		doc.showsThumbnails = YES;
 		PGContainerAdapter *root = (PGContainerAdapter *)doc.node.resourceAdapter;
 		NSArray<PGNode *> *pages = root.sortedChildren;
