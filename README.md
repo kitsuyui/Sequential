@@ -59,8 +59,10 @@ The vendored XADMaster includes a local patch for macOS 27. Its optional
 Finder comment writer uses Foundation file reference URLs and skips
 symbolic links. The obsolete Mac extraction source and legacy quarantine
 branch using FSRef were removed. Archive timestamps and Finder comment
-property lists use current Foundation APIs. The viewer still reads entries
-in memory without sending Finder events.
+property lists use current Foundation APIs. The bundled library omits
+unused Xee compatibility methods, old archive aliases and the unused
+mapped-file constructor. The viewer still reads entries in memory without
+sending Finder events.
 
 ## Inherited features
 

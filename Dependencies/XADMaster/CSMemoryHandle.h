@@ -18,6 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301  USA
  */
+// Modified for Sequential on 2026-12-26 to remove unused mapped-file support.
 #import "CSHandle.h"
 
 #define CSMemoryHandle XADMemoryHandle
@@ -30,7 +31,6 @@
 
 +(CSMemoryHandle *)memoryHandleForReadingData:(NSData *)data;
 +(CSMemoryHandle *)memoryHandleForReadingBuffer:(const void *)buf length:(unsigned)len;
-+(CSMemoryHandle *)memoryHandleForReadingMappedFile:(NSString *)filename;
 +(CSMemoryHandle *)memoryHandleForWriting;
 
 // Initializers

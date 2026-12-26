@@ -22,6 +22,10 @@ if grep -E '(^|/)(AppKitAdditions|Controllers|Models|Other Sources|Resources|Vie
     echo 'Unexpected warning in Sequential sources or resources' >&2
     exit 1
 fi
+if grep -E '(^|/)Dependencies/XADMaster/.*: warning: .*\[-Wdeprecated-declarations\]' "$scratch/build.log" >&2; then
+    echo 'Deprecated API in the bundled XADMaster build' >&2
+    exit 1
+fi
 codesign --verify --strict "$app"
 codesign -d --entitlements - "$app" > "$scratch/entitlements"
 if [[ -s "$scratch/entitlements" ]]; then
