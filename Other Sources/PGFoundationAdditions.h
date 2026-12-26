@@ -35,14 +35,6 @@ NS_INLINE BOOL PGEqualObjects(id<NSObject> a, id<NSObject> b)
 	if(!a || !b) return NO;
 	return [a isEqual:b];
 }
-#ifndef NSAppKitVersionNumber10_5
-#define NSAppKitVersionNumber10_5 949
-#endif
-NS_INLINE BOOL PGIsSnowLeopardOrLater(void)
-{
-	return floor(NSAppKitVersionNumber) > NSAppKitVersionNumber10_5;
-}
-
 extern NSString *PGOSTypeToStringQuoted(OSType, BOOL);
 extern OSType PGOSTypeFromString(NSString *);
 

@@ -52,10 +52,7 @@ static NSArray *PGIgnoredPaths = nil;
 //	MARK: PGDataProvider
 - (NSString *)UTIType
 {
-	if (@available(macOS 11.0, *))
-		return UTTypeFolder.identifier;
-	else
-		return (NSString *)kUTTypeFolder;
+	return UTTypeFolder.identifier;
 }
 - (OSType)typeCode
 {
@@ -122,17 +119,11 @@ PGFolderScanKeys(void)
 static
 BOOL
 IsPackage(NSURL* URL) {
-#if 1	//	2021/07/21
 	id value = nil;
 	NSError* error = nil;
 	BOOL b = [URL getResourceValue:&value forKey:NSURLIsPackageKey error:&error];
 	return b ? ![value isEqual:@NO] : YES;
 //	return [URL getResourceValue:&value forKey:NSURLIsPackageKey error:&error] && ![value isEqual:@NO];
-#else
-	LSItemInfoRecord info;
-	return LSCopyItemInfoForURL((CFURLRef)URL, kLSRequestBasicFlagsOnly, &info) == noErr &&
-			0 != (info.flags & kLSItemInfoIsPackage);
-#endif
 }
 
 

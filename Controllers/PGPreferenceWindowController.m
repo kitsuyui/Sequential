@@ -150,7 +150,6 @@ PreferenceIsCustomColor(void) {
 
 - (NSColor *)backgroundPatternColor
 {
-#if 1
 	NSColor* color = !PreferenceIsCustomColor() ? nil :
 		[NSUserDefaults.standardUserDefaults PG_decodeObjectOfClass:NSColor.class forKey:PGBackgroundColorKey];
 	if(nil == color)
@@ -162,11 +161,6 @@ PreferenceIsCustomColor(void) {
 		return [color PG_checkerboardPatternColor];
 	NSAssert(PGNoPattern == backgroundPatternType, @"backgroundPatternType");
 	return color;
-#else
-//	NSColor *const color = [[NSUserDefaults standardUserDefaults] PG_decodedObjectForKey:@"PGBackgroundColor"];
-	NSColor *const color = [[NSUserDefaults standardUserDefaults] PG_decodeObjectOfClass:[NSColor class] forKey:PGBackgroundColorKey];
-	return [[[NSUserDefaults standardUserDefaults] objectForKey:@"PGBackgroundPattern"] unsignedIntegerValue] == PGCheckerboardPattern ? [color PG_checkerboardPatternColor] : color;
-#endif
 }
 #if !__has_feature(objc_arc)
 - (NSScreen *)displayScreen

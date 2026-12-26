@@ -82,20 +82,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		[string appendAttributedString:[[NSAttributedString alloc] initWithString:ready ? @"\u25CF" : @"\u25CB" attributes:dotAttributes]];
 	}
 	return string;
-#elif 1
+#else
 	return [[[NSAttributedString alloc] initWithString:self.stringValue attributes:@{
 		NSFontAttributeName: [NSFont labelFontOfSize:0.0f],
 		NSForegroundColorAttributeName: NSColor.whiteColor,
 		NSParagraphStyleAttributeName: style,
 	}] autorelease];
-#else
-	if(![self showsProgressBar]) [style setAlignment:NSTextAlignmentCenter];
-	NSString *const string = PGGraphicalProgressBarStyle ? [self stringValue] : [NSString stringWithFormat:@"%@ (%lu/%lu)", [self stringValue], (unsigned long)[self index] + 1, (unsigned long)[self count]];
-	return [[[NSAttributedString alloc] initWithString:string attributes:[NSDictionary dictionaryWithObjectsAndKeys:
-		[NSFont labelFontOfSize:0.0f], NSFontAttributeName,
-		[NSColor whiteColor], NSForegroundColorAttributeName,
-		style, NSParagraphStyleAttributeName,
-		nil]] autorelease];
 #endif
 }
 #if __has_feature(objc_arc)
@@ -208,18 +200,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 				progressBarRect)
 										cornerRadius:PGProgressBarRadius];
 
-#define	COLOR_FILLED_BAR_IS_ENTIRE_PROGRESS	1
-
-#if COLOR_FILLED_BAR_IS_ENTIRE_PROGRESS
 		//	[2] 2023/11/15 draw the entire progress as a color-filled bar
 		if(_count > 1) {
 			CGFloat const w = PGProgressBarWidth * _index / (_count - 1);
-#else
-		//	[2] [2023/10/01 draw the current folder progress as a color-filled bar
-		if(_currentFolderCount > 1) {
-			CGFloat const w = PGProgressBarWidth * _currentFolderIndex /
-								(_currentFolderCount - 1);
-#endif
 			if(w > 0) {
 				// Keep the leading edge at the current page. For short fills,
 				// extend the rounded end past the starting edge and clip it to the outline.
@@ -235,20 +218,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 				// Preserve fractional widths for smooth movement between pages.
 				NSBezierPath *const fill = [NSBezierPath PG_bezierPathWithRoundRect:fillRect cornerRadius:PGProgressBarRadius];
-#if 0	//	debugging only:
-				if(needsClipping) {
-				/*	this does not work because system colors are dynamic
-					NSColor *const scbgColor = NSColor.selectedContentBackgroundColor;
-				    if ((scbgColor.type == NSColorTypeComponentBased) &&
-						(scbgColor.colorSpace.colorSpaceModel == NSColorSpaceModelRGB))
-						[[NSColor colorWithHue:1-scbgColor.hueComponent
-									saturation:scbgColor.saturationComponent
-									brightness:scbgColor.brightnessComponent
-										 alpha:scbgColor.alphaComponent] set];
-					else	*/
-						[[NSColor yellowColor] set];
-				} else
-#endif
 					[[NSColor selectedContentBackgroundColor] set];
 				[fill fill];
 
@@ -259,35 +228,19 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 		//	draw knob in progress bar and progress bar outline
 
-#if 0	//	debugging only:
-		[[[NSColor PG_bezelForegroundColor] colorWithAlphaComponent:0.2f] set];
-#else
 		[[NSColor PG_bezelForegroundColor] set];
 
 		//	[3] draw knob in progress bar
-	#if COLOR_FILLED_BAR_IS_ENTIRE_PROGRESS
 		if(_currentFolderCount > 1) {
 			NSUInteger const maxValue = _currentFolderCount - 1;
 			NSUInteger const curValue = _currentFolderIndex;
-	#else
-		if([self count] > 1) {
-			NSUInteger const maxValue = [self count] - 1;
-			NSUInteger const curValue = [self index];
-	#endif
 
-	#if 1
 			//	2023/10/26 draw anti-aliased rounded knob at fractional locations
 			CGFloat x = ((CGFloat)MIN(curValue, maxValue) / maxValue) * (PGProgressBarWidth - PGProgressBarHeight) +
 						PGProgressBarHeight / 2.0f;
-	#else
-			//	original code: draws unaliased diamond at integral locations
-			CGFloat x = round(((CGFloat)MIN(curValue, maxValue) / maxValue) * (PGProgressBarWidth - PGProgressBarHeight) +
-								PGProgressBarHeight / 2.0f);
-	#endif
 			x = origin + (rightToLeft ? -x : x);
 
 			{
-	#if 1
 				//	2023/10/26 draw anti-aliased rounded knob at fractional locations
 				#define PGProgressThreeQuartersKnobSize (PGProgressKnobSize * 0.75f)
 				NSRect const knobRect = NSMakeRect(x + (0.5f - PGProgressThreeQuartersKnobSize / 2.0f),
@@ -296,23 +249,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 				NSBezierPath *const knob = [NSBezierPath PG_bezierPathWithRoundRect:knobRect
 																	   cornerRadius:PGProgressThreeQuartersKnobSize / 2.0f];
 				[knob fill];
-	#else
-				//	original code: draws unaliased diamond at integral locations
-				[NSGraphicsContext saveGraphicsState];
-				[[NSGraphicsContext currentContext] setShouldAntialias:NO];
-				NSBezierPath *const knob = [NSBezierPath bezierPath];
-				CGFloat const halfKnob = PGProgressKnobSize / 2.0f;
-				[knob moveToPoint:NSMakePoint(0.5f + x           , 1.5f + PGProgressBarBorder)];
-				[knob lineToPoint:NSMakePoint(0.5f + x - halfKnob, 1.5f + PGProgressBarBorder + halfKnob)];
-				[knob lineToPoint:NSMakePoint(0.5f + x           , 1.5f + PGProgressBarBorder + PGProgressKnobSize)];
-				[knob lineToPoint:NSMakePoint(0.5f + x + halfKnob, 1.5f + PGProgressBarBorder + halfKnob)];
-				[knob closePath];
-				[knob fill];
-				[NSGraphicsContext restoreGraphicsState];
-	#endif
 			}
 		}
-#endif
 
 		//	[4] draw progress bar outline
 		[progressBarOutline stroke];

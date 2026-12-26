@@ -348,7 +348,6 @@ static NSMutableDictionary<NSString *, XADArchive *> *PGParsedArchives;
 				if(data) [dc addLoadingProgressThumbnailFromData:data];
 			}
 
-#if 1
 			if(PG_entryIsInvisibleForName(entryPath))
 				continue;
 			if(path.length) {
@@ -403,17 +402,6 @@ static NSMutableDictionary<NSString *, XADArchive *> *PGParsedArchives;
 			[indexes removeIndex:i];
 			NSString *const subpath = [path stringByAppendingPathComponent:
 				[[entryPath substringFromIndex:path.length] PG_firstPathComponent]];
-#else	//	original code:
-			if([path length] && ![entryPath hasPrefix:path])
-				continue;
-			if([_archive PG_entryIsInvisibleForName:entryPath])
-				continue;
-
-			[indexes removeIndex:i];
-			NSString *const subpath = [path stringByAppendingPathComponent:[[entryPath substringFromIndex:path.length] PG_firstPathComponent]];
-			if(PGEqualObjects(path, entryPath))
-				continue;
-#endif
 
 			BOOL const isEntrylessFolder = !PGEqualObjects(subpath, entryPath);
 			BOOL const isFile = !isEntrylessFolder && ![_archive entryIsDirectory:(int) i];
@@ -790,10 +778,7 @@ static NSMutableDictionary<NSString *, XADArchive *> *PGParsedArchives;
 
 - (NSString *)UTIType
 {
-	if (@available(macOS 11.0, *))
-		return UTTypeFolder.identifier;
-	else
-		return (NSString *)kUTTypeFolder;
+	return UTTypeFolder.identifier;
 }
 - (OSType)typeCode
 {
@@ -812,16 +797,6 @@ static NSMutableDictionary<NSString *, XADArchive *> *PGParsedArchives;
 //	MARK: -
 
 @implementation XADArchive(PGAdditions)
-
-#if 0
-//	parameter 'name' is actually a filesystem object's path
-- (BOOL)PG_entryIsInvisibleForName:(NSString *)name
-{
-	if([name hasPrefix:@"."]) return YES;
-	if(NSNotFound != [name rangeOfString:@"/."].location) return YES;
-	return NO;
-}
-#endif
 
 - (NSString *)PG_commonRootPath
 {

@@ -208,63 +208,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	NSString *const utiType = self.UTIType;
 	NSString *kind = utiType ? [NSWorkspace.sharedWorkspace localizedDescriptionForType:utiType] : nil; // Ugly ("Portable Network Graphics image"), but more accurate than file extensions.
 	if(kind) return kind;
-#if 1
-	if(utiType) {
-		if (@available(macOS 11.0, *))
-			return [UTType typeWithIdentifier:utiType].localizedDescription;
-	#if __has_feature(objc_arc)
-		CFStringRef desc = UTTypeCopyDescription((__bridge CFStringRef) utiType);
-		if(desc)
-			return (NSString*)CFBridgingRelease(desc);
-	#else
-		CFStringRef desc = UTTypeCopyDescription((CFStringRef) utiType);
-		if(desc)
-			return [(NSString*)desc autorelease];
-	#endif
-	}
-
+	if(utiType) return [UTType typeWithIdentifier:utiType].localizedDescription;
 	NSString *const mimeType = self.MIMEType;
-	if(mimeType) {
-		if (@available(macOS 11.0, *))
-			return [UTType typeWithMIMEType:mimeType].localizedDescription;
-
-		CFStringRef uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassMIMEType,
-												(__bridge CFStringRef)mimeType, NULL);
-		if(uti) {
-			CFStringRef desc = UTTypeCopyDescription(uti);
-			CFRelease(uti);
-			if(desc)
-	#if __has_feature(objc_arc)
-				return (NSString *)CFBridgingRelease(desc);
-	#else
-				return [(NSString*)desc autorelease];
-	#endif
-		}
-	}
-
+	if(mimeType) return [UTType typeWithMIMEType:mimeType].localizedDescription;
 	NSString *const extension = self.extension;
-	if(extension) {
-		if (@available(macOS 11.0, *))
-			return [UTType typeWithFilenameExtension:extension].localizedDescription;
-
-		CFStringRef uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension,
-														(__bridge CFStringRef)extension, NULL);
-		if(uti) {
-			CFStringRef desc = UTTypeCopyDescription(uti);
-			CFRelease(uti);
-			if(desc)
-	#if __has_feature(objc_arc)
-				return (NSString *)CFBridgingRelease(desc);
-	#else
-				return [(NSString*)desc autorelease];
-	#endif
-		}
-	}
-#else	//	original code:
-	if(noErr == LSCopyKindStringForTypeInfo(kLSUnknownType, kLSUnknownCreator, (CFStringRef)[self extension], (CFStringRef *)&kind)) return [kind autorelease];
-	if(noErr == LSCopyKindStringForMIMEType((CFStringRef)[self MIMEType], (CFStringRef *)&kind)) return [kind autorelease]; // Extremely ugly ("TextEdit.app Document"), worst case.
-#endif
-	return nil;
+	return extension ? [UTType typeWithFilenameExtension:extension].localizedDescription : nil;
 }
 
 //	MARK: - <NSCopying>
@@ -323,15 +271,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 - (NSString *)UTIType
 {
-#if __has_feature(objc_arc)
-	if (@available(macOS 11.0, *))
-		return [UTType typeWithMIMEType:self.MIMEType].identifier;
-
-	return (NSString *)CFBridgingRelease(UTTypeCreatePreferredIdentifierForTag(kUTTagClassMIMEType,
-													   (__bridge CFStringRef)self.MIMEType, NULL));
-#else
-	return [(NSString *)UTTypeCreatePreferredIdentifierForTag(kUTTagClassMIMEType, (CFStringRef)[self MIMEType], NULL) autorelease];
-#endif
+	NSString *const mimeType = self.MIMEType;
+	return mimeType ? [UTType typeWithMIMEType:mimeType].identifier : nil;
 }
 - (NSString *)MIMEType
 {

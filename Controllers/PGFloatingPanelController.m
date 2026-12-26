@@ -158,19 +158,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	[super windowDidLoad];
 	[self windowDidBecomeMain:nil];
 	[(NSPanel *)self.window setBecomesKeyOnlyIfNeeded:YES];
-#if 1	//	2022/02/15
 	[self.window setFrameUsingName:self.windowFrameAutosaveName];
-#else
-	NSString *const savedFrame = [[NSUserDefaults standardUserDefaults] objectForKey:[self windowFrameAutosaveName]];
-	if(savedFrame) {
-		NSRect r = NSRectFromString(savedFrame);
-		NSSize const min = [[self window] minSize];
-		NSSize const max = [[self window] maxSize];
-		r.size.width = MIN(MAX(min.width, NSWidth(r)), max.width);
-		r.size.height = MIN(MAX(min.height, NSHeight(r)), max.height);
-		[[self window] setFrame:r display:YES];
-	}
-#endif
 
 //NSLog(@"collectionBehavior %lu", self.window.collectionBehavior);
 
@@ -180,14 +168,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	//	It looks like Preview.app hides its Info window before entering fullscreen
 	//	mode and then shows the Info window once the transition to fullscreen mode
 	//	has been completed. That's now what this app does too.
-/*	NSWindowCollectionBehavior cb = NSWindowCollectionBehaviorMoveToActiveSpace |
-		NSWindowCollectionBehaviorStationary | NSWindowCollectionBehaviorIgnoresCycle |
-		NSWindowCollectionBehaviorFullScreenAuxiliary |
-		NSWindowCollectionBehaviorFullScreenDisallowsTiling;
-	if(@available(macOS 13.0, *))
-		cb |= NSWindowCollectionBehaviorAuxiliary;
-
-	self.window.collectionBehavior = cb;	*/
 }
 
 //	MARK: - NSObject
@@ -210,11 +190,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 - (void)windowDidResize:(NSNotification *)notification
 {
-#if 1	//	2022/02/15
 	[self.window saveFrameUsingName:self.windowFrameAutosaveName];
-#else
-	[[NSUserDefaults standardUserDefaults] setObject:NSStringFromRect([[self window] frame]) forKey:[self windowFrameAutosaveName]];
-#endif
 }
 - (void)windowDidMove:(NSNotification *)notification
 {

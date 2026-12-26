@@ -39,10 +39,7 @@ ShouldUseEntireScreenWhenInFullScreen(void) {
 static
 CGFloat
 GetNotchHeight(NSScreen* screen) {
-	if(@available(macOS 12.0, *))
-		return screen.safeAreaInsets.top;
-	else
-		return 0;
+	return screen.safeAreaInsets.top;
 }
 
 static

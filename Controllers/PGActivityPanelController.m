@@ -209,7 +209,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 //	MARK: - id<NSOutlineViewDelegate>
 
-#if 1
 // View Based OutlineView: See the delegate method -tableView:viewForTableColumn:row: in NSTableView.
 - (nullable NSView *)outlineView:(NSOutlineView *)outlineView
 			  viewForTableColumn:(nullable NSTableColumn *)tableColumn
@@ -246,15 +245,5 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 						  rowViewForItem:(id)item
 {
 } */
-
-#else
-
-- (void)outlineView:(NSOutlineView *)outlineView willDisplayCell:(id)cell forTableColumn:(NSTableColumn *)tableColumn item:(id)item
-{
-	if(tableColumn == progressColumn)
-		[cell setHidden:![(PGActivity*) item progress] || [[(PGActivity*) item childActivities:YES] count]];
-}
-
-#endif
 
 @end

@@ -608,20 +608,12 @@ static void PGAddPageTransitionAnimation(CALayer *layer, NSString *keyPath, id f
 	[savePanel setCanSelectHiddenExtension:YES];
 	NSWindow *const window = self.windowForSheet;
 	NSString *const file = ident.naturalDisplayName.stringByDeletingPathExtension;
-#if 1
 	savePanel.directoryURL			=	self.activeDocument.rootIdentifier.URL;
 	savePanel.nameFieldStringValue	=	file;
-#endif
 	if(window) {
-#if 1
 		[savePanel beginSheetModalForWindow:window completionHandler:^(NSModalResponse result) {
 			[self _setCopyAsDesktopPicturePanelDidEnd:savePanel returnCode:result contextInfo:NULL];
 		}];
-#else
-		[savePanel beginSheetForDirectory:nil file:file modalForWindow:window modalDelegate:self
-						   didEndSelector:@selector(_setCopyAsDesktopPicturePanelDidEnd:returnCode:contextInfo:)
-							  contextInfo:NULL];
-#endif
 	} else {
 		NSModalResponse	response	=	[savePanel runModal];
 	//	NSInteger		response	=	[savePanel runModalForDirectory:nil file:file];
@@ -878,10 +870,6 @@ PGFinderTagImage(NSColor *color)
 						//	at for a long time in a darkened environment
 						[CIFilter filterWithName:@"CIExposureAdjust"
 							 withInputParameters:@{@"inputEV": @-1.1}]] : nil;
-#if !defined(NDEBUG) && 0
-	NSLog(@"self.imageView.layer = %@, self.imageView.layer.filters = %@",
-			iv.layer, iv.layer.filters);
-#endif
 	[self _updateAmbientBackground];	//	2026/10/28 added
 }
 
@@ -2990,23 +2978,15 @@ PGFinderTagImage(NSColor *color)
 		if(!parent || !parent.isContainer)
 			return;
 
-#if 1
 		@autoreleasepool {
 			//	don't count non-viewable nodes (non-images) when a folder's progress is being determined
 			//	TODO: ?should this be cached?
 			NSInteger childIndex = NSNotFound;
 			NSMutableArray<PGNode*> *const children = [NSMutableArray arrayWithArray:parent.sortedChildren];
 			NSMutableIndexSet *const indexes = [NSMutableIndexSet indexSet];
-			NSUInteger i = 0, containerCount = 0;
-	#define	COLOR_FILLED_BAR_IS_ENTIRE_PROGRESS	1
+			NSUInteger i = 0;
 
-	#if COLOR_FILLED_BAR_IS_ENTIRE_PROGRESS
-	#else
-			BOOL const parentIsRootNode = an.parentNode == an.rootNode;
-	#endif
 			for(PGNode *node in children) {
-				if(node.resourceAdapter.isContainer)
-					++containerCount;
 				if(!node.isViewable)
 					[indexes addIndex:i];
 				else if(an == node) {
@@ -3023,30 +3003,9 @@ PGFinderTagImage(NSColor *color)
 			NSAssert(NSNotFound != childIndex || 0 == [children count], @"");
 
 			NSUInteger const childCount = children.count;
-	#if COLOR_FILLED_BAR_IS_ENTIRE_PROGRESS
 			infoView.currentFolderCount = childCount;
 			infoView.currentFolderIndex = childIndex;
-	#else
-			//	if imageCount <= 1 or the root node's set of children has no containers
-			//	then do not draw the folder progress bar else do so
-			if(childCount > 1 && (!parentIsRootNode || 0 != containerCount)) {
-				infoView.currentFolderCount = childCount;
-				infoView.currentFolderIndex = childIndex;
-			} else
-				infoView.currentFolderCount = infoView.currentFolderIndex = 0;
-	#endif
 		}
-#else
-		NSArray<PGNode*> *const sortedChildren = parent.sortedChildren;
-		NSUInteger const childCount = sortedChildren.count;	//	includes folders and non-images
-		if(childCount > 1) {
-			infoView.currentFolderCount = childCount;
-			NSUInteger const childIndex = [sortedChildren indexOfObject:an];
-			NSAssert(NSNotFound != childIndex, @"");
-			infoView.currentFolderIndex = childIndex;
-		} else
-			infoView.currentFolderCount = infoView.currentFolderIndex = 0;
-#endif
 	}
 }
 - (void)_updateInfoPanelText
@@ -3654,10 +3613,7 @@ NSLog(@"-windowDidEndLiveResize:");
 static
 CGFloat
 GetNotchHeight(NSScreen* screen) {
-	if(@available(macOS 12.0, *))
-		return screen.safeAreaInsets.top;
-	else
-		return 0;
+	return screen.safeAreaInsets.top;
 }
 
 //	Transitioning to fullscreen via the "Tile Window to Left/Right of Screen" always
@@ -3665,7 +3621,6 @@ GetNotchHeight(NSScreen* screen) {
 //	NOT be called so any member variable changes and method calls it makes are NOT
 //	performed. Such code has been moved to the -windowWillEnterFullScreen: method.
 
-#if 1
 //	Using this delegate method causes the statement:
 //		window.styleMask = window.styleMask | NSWindowStyleMaskFullScreen;
 //	to work.
@@ -3673,16 +3628,6 @@ GetNotchHeight(NSScreen* screen) {
 {
 //	NSScreen *screen = [[NSScreen screens] objectAtIndex:0];
 	NSScreen *screen = window.screen;
-#else
-//	Using this delegate method causes the statement:
-//		window.styleMask = window.styleMask | NSWindowStyleMaskFullScreen;
-//	to not work: the animation does not occur. Instead, the window immediately
-//	goes fullscreen. This appears to be a bug in macOS Monterey 12.7.1.
-- (void)window:(NSWindow *)window startCustomAnimationToEnterFullScreenOnScreen:(NSScreen *)screen withDuration:(NSTimeInterval)duration
-{
-//	NSScreen *screen0 = [[NSScreen screens] objectAtIndex:0];
-//NSLog(@"screen %@  screen0 %@", screen, screen0);
-#endif
 //NSLog(@"duration %5.2f", duration);
 
 //	_windowFrameForNonFullScreenMode = window.frame;
@@ -3710,20 +3655,7 @@ GetNotchHeight(NSScreen* screen) {
 	duration -= 0.2;
 
 	NSRect proposedFrame = screen.frame;
-#if 1
 	proposedFrame.size.height -= GetNotchHeight(screen);
-#else
-	if(@available(macOS 12.0, *)) {
-		proposedFrame.size.height -= screen.safeAreaInsets.top;
-
-/* NSRect vf = screen.visibleFrame;
-NSLog(@"visibleFrame (%5.2f, %5.2f) [%5.2f x %5.2f]",
-vf.origin.x, vf.origin.y, vf.size.width, vf.size.height);
-NSLog(@"proposedFrame (%5.2f, %5.2f) [%5.2f x %5.2f]",
-proposedFrame.origin.x, proposedFrame.origin.y,
-proposedFrame.size.width, proposedFrame.size.height); */
-	}
-#endif
 
 
 	[NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
@@ -3750,11 +3682,7 @@ proposedFrame.size.width, proposedFrame.size.height); */
 									 withBeforeState:_bs];
 		_bs = 0;
 	}];
-#if 0
 }
-#else
-}
-#endif
 
 - (nullable NSArray<NSWindow *> *)customWindowsToExitFullScreenForWindow:(NSWindow *)window {
 	return @[window];

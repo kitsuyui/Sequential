@@ -356,7 +356,6 @@ PGNodeMenuDelegate(void)
 		}
 		wrote = YES;
 	}
-#if 1
 	//	2023/09/10 the original code is time- and space- expensive if the caller does
 	//	not provide a NSPasteboard instance. When one is provided, the NSData instance
 	//	must be created, but if one is not provided, avoid the creation of the NSData
@@ -394,28 +393,6 @@ PGNodeMenuDelegate(void)
 		}
 		wrote = YES;
 	}
-#else
-	NSData *const data = [[self resourceAdapter] canGetData] ? [[self resourceAdapter] data] : nil;
-	if(data) {
-		if([types containsObject:NSPasteboardTypeRTFD]) {
-			[pboard addTypes:[NSArray arrayWithObject:NSPasteboardTypeRTFD] owner:nil];
-			NSFileWrapper *const wrapper = [[[NSFileWrapper alloc] initRegularFileWithContents:data] autorelease];
-			[wrapper setPreferredFilename:[[self identifier] displayName]];
-			NSAttributedString *const string = [NSAttributedString attributedStringWithAttachment:[[[NSTextAttachment alloc] initWithFileWrapper:wrapper] autorelease]];
-			//	2021/07/21 cannot pass nil to -RTFDFileWrapperFromRange::documentAttributes:
-			//	for the documentAttributes: parameter
-			[pboard setData:[string RTFDFromRange:NSMakeRange(0, [string length]) documentAttributes:@{NSDocumentTypeDocumentAttribute:@"some doc type"}] forType:NSPasteboardTypeRTFD];
-			wrote = YES;
-		}
-		if([types containsObject:NSFileContentsPboardType]) {
-			if(pboard) {
-				[pboard addTypes:[NSArray arrayWithObject:NSFileContentsPboardType] owner:nil];
-				[pboard setData:data forType:NSFileContentsPboardType];
-			}
-			wrote = YES;
-		}
-	}
-#endif
 	return wrote;
 }
 - (void)addToMenu:(NSMenu *)menu flatten:(BOOL)flatten
@@ -582,7 +559,6 @@ PGNodeMenuDelegate(void)
 }
 - (BOOL)isEqual:(id)anObject
 {
-#if 1
 	//	2024/03/09 bugfix: the original code tested for
 	//	equality by checking for same-class-type and for
 	//	same-identifier, where the same-identifier test
@@ -605,9 +581,6 @@ PGNodeMenuDelegate(void)
 	return self.parentNode == ((PGNode *)anObject).parentNode &&
 		[anObject isMemberOfClass:[self class]] &&
 		PGEqualObjects(self.identifier, ((PGNode *)anObject).identifier);
-#else	//	original code
-	return [anObject isMemberOfClass:[self class]] && PGEqualObjects(self.identifier, ((PGNode *)anObject).identifier);
-#endif
 }
 
 //	MARK: -
