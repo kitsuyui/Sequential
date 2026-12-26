@@ -57,6 +57,12 @@ It detects changes relative to the pinned snapshot. Review the source,
 provenance, licenses and pin changes together when updating a library.
 The pins alone cannot establish that the upstream code is safe.
 
+Sequential builds only the macOS static library (`libXADMaster.a`) from the
+vendored XADMaster project. This copy omits the build targets and scripts
+for the standalone framework, tools, tests and other platforms. The upstream
+sources and test fixtures remain available. Run `Scripts/check` for
+Sequential's archive tests.
+
 The vendored XADMaster includes a local patch for macOS 27. Its optional
 Finder comment writer uses Foundation file reference URLs and skips
 symbolic links. The obsolete Mac extraction source and legacy quarantine
