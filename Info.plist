@@ -679,8 +679,6 @@
 		<key>x86_64</key>
 		<string>10.6</string>
 	</dict>
-	<key>NSAppleEventsUsageDescription</key>
-	<string>Sequential uses the Finder to show files and to switch to it.</string>
 	<key>NSMainNibFile</key>
 	<string>PGMenu</string>
 	<key>NSPrincipalClass</key>
@@ -899,14 +897,6 @@
 				<string>public.heic</string>
 				<string>public.heif</string>
 				<string>com.apple.live-photo</string>
-			</array>
-		</dict>
-		<key>PGHTMLAdapter</key>
-		<dict>
-			<key>CFBundleTypeMIMETypes</key>
-			<array>
-				<string>text/html</string>
-				<string>application/xhtml+xml</string>
 			</array>
 		</dict>
 		<key>PGMediaRSSAdapter</key>

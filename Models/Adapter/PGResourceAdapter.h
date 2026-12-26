@@ -199,6 +199,11 @@ typedef NS_ENUM(NSInteger, PGRecursionPolicy) {
 - (void)generateImagesInOperation:(NSOperation *)operation thumbnailSize:(NSSize)thumbnailSize;
 
 @optional
+// Decided on the main thread before enqueueing. A thumbnail by itself
+// must not mark a node as being read for display.
+- (BOOL)shouldGenerateThumbnailOnly;
+- (void)generateThumbnailInOperation:(NSOperation *)operation thumbnailSize:(NSSize)size;
+
 //	invoked on a PDF container; searches for the page with index 0 and invokes its
 //	_startGeneratingImages method:
 - (void)generateThumbnailForContainer;

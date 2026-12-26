@@ -3296,7 +3296,6 @@ PGFinderTagImage(NSColor *color)
 	// File:
 	if(@selector(reveal:) == action) {
 		if(self.activeDocument.online) [anItem setTitle:NSLocalizedString(@"Reveal in Browser", @"Reveal in Finder, Path Finder (www.cocoatech.com) or web browser. Three states of the same item.")];
-		else if([PGDocumentController sharedDocumentController].pathFinderRunning) [anItem setTitle:NSLocalizedString(@"Reveal in Path Finder", @"Reveal in Finder, Path Finder (www.cocoatech.com) or web browser. Three states of the same item.")];
 		else [anItem setTitle:NSLocalizedString(@"Reveal in Finder", @"Reveal in Finder, Path Finder (www.cocoatech.com) or web browser. Three states of the same item.")];
 	}
 

@@ -34,6 +34,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #pragma clang diagnostic pop
 
 // Models
+#import "PGArchiveReader.h"
 #import "PGDocument.h"
 #import "PGNode.h"
 #import "PGResourceIdentifier.h"
@@ -132,8 +133,8 @@ StringAtDepth(NSInteger depth) {
 #endif
 
 //	2026/10/28 added: limits for extracting an archive entry into memory
-static off_t const PGArchiveEntryMaximumByteSize = 512ll << 20;
-static off_t const PGArchiveEntryMaximumThumbnailByteSize = 64ll << 20;
+static NSUInteger const PGArchiveEntryMaximumByteSize = 512ll << 20;
+static NSUInteger const PGArchiveEntryMaximumThumbnailByteSize = 64ll << 20;
 
 @interface PGResourceAdapter(PGArchiveAdapterThumbnail)
 - (void)_setRealThumbnail:(NSImage *)anImage;
@@ -153,7 +154,7 @@ PGThumbnailOfFirstImageInArchive(NSString *path, CGFloat maxPixelSize)
 	for(int i = 0; i < count; i++) {
 		NSString *const name = [archive nameOfEntry:i];
 		if(!name.length || PG_entryIsInvisibleForName(name) || [archive entryIsDirectory:i] || [archive entryIsEncrypted:i]) continue;
-		if([archive representativeSizeOfEntry:i] > PGArchiveEntryMaximumThumbnailByteSize) continue;
+		if(!PGArchiveEntryFits(archive, i, PGArchiveEntryMaximumThumbnailByteSize)) continue;
 		if(![[UTType typeWithFilenameExtension:name.pathExtension] conformsToType:UTTypeImage]) continue;
 		if(!firstName || [name localizedStandardCompare:firstName] == NSOrderedAscending) {
 			first = i;
@@ -161,7 +162,7 @@ PGThumbnailOfFirstImageInArchive(NSString *path, CGFloat maxPixelSize)
 		}
 	}
 	if(first < 0) return nil;
-	NSData *const data = [archive contentsOfEntry:first];
+	NSData *const data = PGReadArchiveEntry(archive, first, PGArchiveEntryMaximumThumbnailByteSize);
 	if(!data) return nil;
 	CGImageSourceRef const source = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
 	if(!source) return nil;
@@ -337,12 +338,12 @@ static NSMutableDictionary<NSString *, XADArchive *> *PGParsedArchives;
 			//	entry of a solid archive decompresses everything before it
 			if(!_addedLoadingThumbnail && dc.loadingProgressWantsArchiveThumbnail &&	//	2026/10/28 was ...WantsThumbnail
 			   ![_archive entryIsDirectory:(int) i] && ![_archive entryIsEncrypted:(int) i] &&
-			   [_archive representativeSizeOfEntry:(int) i] <= PGArchiveEntryMaximumThumbnailByteSize &&
+			   PGArchiveEntryFits(_archive, (int)i, PGArchiveEntryMaximumThumbnailByteSize) &&
 			   [[UTType typeWithFilenameExtension:entryPath.pathExtension] conformsToType:UTTypeImage]) {
 				_addedLoadingThumbnail = YES;
 				NSData *data;
 				@synchronized(_archive) {
-					data = [_archive contentsOfEntry:(int) i];
+					data = PGReadArchiveEntry(_archive, (int)i, PGArchiveEntryMaximumThumbnailByteSize);
 				}
 				if(data) [dc addLoadingProgressThumbnailFromData:data];
 			}
@@ -673,14 +674,9 @@ static NSMutableDictionary<NSString *, XADArchive *> *PGParsedArchives;
 
 - (NSData *)data
 {
-//NSLog(@"PGArchiveDataProvider -data for entry %d", _entry);
-	//	2026/10/28 entries are extracted into memory, so refuse absurd sizes (eg,
-	//	decompression bombs)
-	if(_dataByteSize > PGArchiveEntryMaximumByteSize) return nil;
 	@synchronized(_archive) {
-		return [_archive contentsOfEntry:_entry]; // TODO: Handle password issues.
+		return PGReadArchiveEntry(_archive, _entry, PGArchiveEntryMaximumByteSize);
 	}
-	return nil;
 }
 - (uint64_t)dataByteSize
 {

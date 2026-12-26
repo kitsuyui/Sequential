@@ -1,0 +1,59 @@
+#!/bin/bash
+# Check vendored dependency snapshots before building. No package manager or downloads.
+set -euo pipefail
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+cd "$(dirname "$0")/.."
+python3 -I Scripts/verify-dependencies.py
+plutil -lint Info.plist Sequential.xcodeproj/project.pbxproj
+
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/sequential-check.XXXXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+arch=$(uname -m)
+build="$scratch/derived/Build"
+products="$build/Products/Release"
+app="$products/Sequential.app"
+xcodebuild -quiet -project Sequential.xcodeproj -scheme Sequential \
+    -configuration Release -destination "platform=macOS,arch=$arch" \
+    -derivedDataPath "$scratch/derived" -disableAutomaticPackageResolution \
+    CODE_SIGN_IDENTITY=- ENABLE_USER_SCRIPT_SANDBOXING=YES build
+codesign --verify --strict "$app"
+codesign -d --entitlements - "$app" > "$scratch/entitlements"
+if [[ -s "$scratch/entitlements" ]]; then
+    echo 'Unexpected Release entitlements' >&2
+    exit 1
+fi
+otool -L "$app/Contents/MacOS/Sequential" > "$scratch/libraries"
+if grep -q 'WebKit.framework' "$scratch/libraries"; then
+    echo 'Unexpected WebKit dependency' >&2
+    exit 1
+fi
+
+python3 -I Tests/make-fixtures.py "$scratch"
+flags=(-arch "$arch" -O2 -fobjc-arc -I Dependencies -I Models/Adapter -ObjC
+       -L "$products" -lXADMaster -lUniversalDetector -lz -lbz2 -lc++ -framework AppKit -framework Carbon)
+xcrun clang Tests/ArchiveReaderTests.m Models/Adapter/PGArchiveReader.m "${flags[@]}" -o "$scratch/reader"
+"$scratch/reader" test "$scratch/entries.cbz"
+"$scratch/reader" test "$scratch/pages.cbz"
+/bin/zsh -f Tests/TaggedFiles.zsh
+
+# Exercise the exact objects built by Xcode. Give the windowless test process
+# its own bundle ID so it never reads or changes the user's Sequential settings.
+bundle="$scratch/ViewerTests.app/Contents"
+mkdir -p "$bundle/MacOS"
+cp "$app/Contents/Info.plist" "$bundle/"
+plutil -replace CFBundleIdentifier -string org.sequential-tests.PageLoading "$bundle/Info.plist"
+plutil -insert LSUIElement -bool YES "$bundle/Info.plist"
+ln -s "$app/Contents/Resources" "$bundle/Resources"
+objects="$build/Intermediates.noindex/Sequential.build/Release/Sequential.build/Objects-normal/$arch"
+grep -v '/main.o$' "$objects/Sequential.LinkFileList" > "$scratch/objects"
+xcrun clang Tests/PageLoadingTests.m -filelist "$scratch/objects" "${flags[@]}" \
+    -include Sequential_Prefix.pch -I Models -I Models/Node -I Models/DataProvider \
+    -I 'Other Sources' -I Controllers -I Views -I AppKitAdditions \
+    -framework AVKit -framework AVFoundation -framework CoreMedia -framework QuartzCore \
+    -framework UniformTypeIdentifiers -o "$bundle/MacOS/Sequential"
+"$bundle/MacOS/Sequential" "$scratch/pages"
+"$bundle/MacOS/Sequential" "$scratch/pages.cbz"
+
+if [[ ${1:-} == --benchmark ]]; then
+    python3 -I Tests/benchmark-reader.py "$scratch/reader" "$scratch"
+fi
