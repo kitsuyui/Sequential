@@ -1,7 +1,48 @@
 #import "PGArchiveReader.h"
 #import "XADMaster/XADArchive.h"
 #import "XADMaster/CSMemoryHandle.h"
+#import "XADMaster/XADPlatform.h"
 #include <assert.h>
+
+// Inspect the event without sending it to Finder.
+@interface XADPlatform (CommentTesting)
++ (NSAppleEventDescriptor *)commentEvent:(NSString *)comment forPath:(NSString *)path;
+@end
+
+static void testComment(XADArchive *archive, NSString *directory)
+{
+	assert(archive.numberOfEntries == 1);
+	NSString *name = [archive nameOfEntry:0];
+	assert([name isEqualToString:@"画像 #1%.bmp"]);
+	XADString *value = [archive dataForkParserDictionaryForEntry:0][XADCommentKey];
+	NSString *comment = [value string];
+	assert([comment isEqualToString:@"表紙 #1"]);
+	NSData *original = [NSData dataWithContentsOfFile:[directory stringByAppendingPathComponent:@"pages/1.bmp"]];
+	NSData *data = PGReadArchiveEntry(archive, 0, original.length);
+	assert([data isEqualToData:original]);
+
+	NSString *path = [directory stringByAppendingPathComponent:name];
+	assert(![XADPlatform commentEvent:comment forPath:path]);
+	assert([data writeToFile:path options:NSDataWritingWithoutOverwriting error:NULL]);
+	assert(![XADPlatform commentEvent:@"" forPath:path]);
+	NSAppleEventDescriptor *event = [XADPlatform commentEvent:comment forPath:path];
+	assert(event.eventClass == kAECoreSuite && event.eventID == kAESetData);
+	assert([[event paramDescriptorForKeyword:keyAEData].stringValue isEqualToString:comment]);
+	NSAppleEventDescriptor *property = [event paramDescriptorForKeyword:keyDirectObject];
+	assert([property descriptorForKeyword:keyAEKeyData].typeCodeValue == 'comt');
+	NSAppleEventDescriptor *file = [property descriptorForKeyword:keyAEContainer];
+	NSURL *target = [file descriptorForKeyword:keyAEKeyData].fileURLValue;
+	assert(target.isFileReferenceURL);
+
+	// An already prepared event should follow a rename. Skip new links at the old path.
+	NSFileManager *manager = NSFileManager.defaultManager;
+	NSString *moved = [directory stringByAppendingPathComponent:@"moved.bmp"];
+	assert([manager moveItemAtPath:path toPath:moved error:NULL]);
+	NSURL *expected = [NSURL fileURLWithPath:moved].URLByResolvingSymlinksInPath;
+	assert([target.filePathURL.URLByResolvingSymlinksInPath isEqual:expected]);
+	assert([manager createSymbolicLinkAtPath:path withDestinationPath:moved error:NULL]);
+	assert(![XADPlatform commentEvent:comment forPath:path]);
+}
 
 @interface InvalidChecksumStream : CSMemoryHandle
 @end
@@ -74,6 +115,9 @@ int main(int argc, const char **argv)
 				if(reference.length) assert(!PGReadArchiveEntry(archive, i, reference.length - 1));
 			}
 			puts("Archive limits and byte comparisons passed");
+		} else if(!strcmp(argv[1], "comment")) {
+			testComment(archive, path.stringByDeletingLastPathComponent);
+			puts("Archive comment and file reference checks passed");
 		} else {
 			// One measurement per process so the two paths have independent peak RSS.
 			BOOL baseline = !strcmp(argv[1], "baseline");
