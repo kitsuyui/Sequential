@@ -44,7 +44,8 @@ static void checkSelection(PGDisplayController *display, PGNode *page)
 static void checkPageOrder(PGDocument *document)
 {
 	// Equal-sized pages exercise the filename tie-breaker as well as name sorting.
-	NSArray *ascending = @[@"画像001", @"画像01", @"画像1", @"画像2", @"画像10", @"画像11"];
+	// For the same number, Finder places fewer leading zeros first.
+	NSArray *ascending = @[@"画像1", @"画像01", @"画像001", @"画像2", @"画像10", @"画像11"];
 	NSArray *descending = ascending.reverseObjectEnumerator.allObjects;
 	PGContainerAdapter *root = (PGContainerAdapter *)document.node.resourceAdapter;
 	PGSortOrder const orders[] = { PGSortByName, PGSortByName | PGSortDescendingMask,
