@@ -34,12 +34,20 @@ if grep -E '/(WebKit|Carbon)\.framework/' "$scratch/libraries" >&2; then
     exit 1
 fi
 
+nm -u "$app/Contents/MacOS/Sequential" > "$scratch/imports"
+if grep -E '^_(FSPathMakeRef(WithOptions)?|CFURLGetFSRef)$' "$scratch/imports" >&2; then
+    echo 'Unexpected legacy file reference API' >&2
+    exit 1
+fi
+
 python3 -I Tests/make-fixtures.py "$scratch"
+COPYFILE_DISABLE=1 /usr/bin/tar --format=7zip -cf "$scratch/pages.7z" -C "$scratch/pages" 1.bmp 2.bmp 3.bmp
 flags=(-arch "$arch" -O2 -fobjc-arc -I Dependencies -I Models/Adapter -ObjC
        -L "$products" -lXADMaster -lUniversalDetector -lz -lbz2 -lc++ -framework AppKit)
 xcrun clang Tests/ArchiveReaderTests.m Models/Adapter/PGArchiveReader.m "${flags[@]}" -o "$scratch/reader"
 "$scratch/reader" test "$scratch/entries.cbz"
 "$scratch/reader" test "$scratch/pages.cbz"
+"$scratch/reader" comment "$scratch/commented.cbz"
 /bin/zsh -f Tests/TaggedFiles.zsh
 
 # Exercise the exact objects built by Xcode. Give the windowless test process
@@ -62,6 +70,7 @@ compile_appkit_test() {
 compile_appkit_test Tests/PageLoadingTests.m Sequential
 "$bundle/MacOS/Sequential" "$scratch/pages"
 "$bundle/MacOS/Sequential" "$scratch/pages.cbz"
+"$bundle/MacOS/Sequential" "$scratch/pages.7z"
 compile_appkit_test Tests/ViewerInteractionTests.m Sequential
 "$bundle/MacOS/Sequential" "$scratch/pages"
 "$bundle/MacOS/Sequential" "$scratch/pages.cbz"

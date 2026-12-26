@@ -5,10 +5,11 @@ import hashlib
 from pathlib import Path
 
 # Snapshots from gideonmay/Sequential b0a32085fa1e1074ada757949307fef0b5904b40.
-# Pin the vendored copies, which include changes to upstream projects.
+# The XADMaster pin includes Sequential's macOS file reference changes.
+# See README.md for the scope of the local patch.
 PINS = {
     "UniversalDetector": "bf94458dac96c0894d170a7318ea6d7448c0e04ec114bcd0b17e5ca15aac48ea",
-    "XADMaster": "5b07cdbcd32fb2a157281d45b03a25545ec14730b33b53ad18b9f679bffab118",
+    "XADMaster": "479dce6ba44a1d01e6888f1e661fc02fac4d0ec173c3c2063a72f046e7d613dc",
 }
 
 

@@ -23,6 +23,11 @@ with zipfile.ZipFile(root / "pages.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
         page.write_bytes(header + bytes([i * 40, 150, 42]) * (width * height))
         archive.write(page, page.name)
 
+with zipfile.ZipFile(root / "commented.cbz", "w") as archive:
+    entry = zipfile.ZipInfo("画像 #1%.bmp")
+    entry.comment = "表紙 #1".encode("utf-8")
+    archive.writestr(entry, (pages / "1.bmp").read_bytes(), zipfile.ZIP_DEFLATED)
+
 with zipfile.ZipFile(root / "mixed.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
     archive.writestr("00.txt", "Non-image before the first page")
     archive.write(pages / "1.bmp", "01.bmp")

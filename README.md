@@ -55,6 +55,12 @@ It detects changes relative to the pinned snapshot. Review the source,
 provenance, licenses and pin changes together when updating a library.
 The pins alone cannot establish that the upstream code is safe.
 
+The vendored XADMaster includes a local patch for macOS 27. Its optional
+Finder comment writer uses Foundation file reference URLs and skips
+symbolic links. The obsolete Mac extraction source and legacy quarantine
+branch using FSRef were removed. The viewer still reads entries in memory
+without sending Finder events.
+
 ## Inherited features
 
 - View > Transition: 31 animated page transitions (Core Animation and

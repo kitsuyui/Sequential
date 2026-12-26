@@ -18,6 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301  USA
  */
+// Modified for Sequential on 2026-12-26 to use Foundation file references for Finder comments.
 #import "XADPlatform.h"
 #import "CSMemoryHandle.h"
 #import "NSDateXAD.h"
@@ -236,61 +237,49 @@ preservePermissions:(BOOL)preservepermissions
 	return XADNoError;
 }
 
-+(void)setComment:(NSString *)comment forPath:(NSString *)path;
+// Build the Finder object specifiers separately so they can be checked without
+// sending Apple events or requesting automation access.
+static NSAppleEventDescriptor *ObjectSpecifier(DescType kind,DescType form,
+NSAppleEventDescriptor *selector,NSAppleEventDescriptor *container)
 {
-	if(!comment||![comment length]) return;
-
-	// Don't bother if we're sandboxed, as Apple refuses to allow
-	// entitlements for this.
-	if(getenv("APP_SANDBOX_CONTAINER_ID")) return;
-
-	const char *eventformat =
-	"'----': 'obj '{ "         // Direct object is the file comment we want to modify
-	"  form: enum(prop), "     //  ... the comment is an object's property...
-	"  seld: type(comt), "     //  ... selected by the 'comt' 4CC ...
-	"  want: type(prop), "     //  ... which we want to interpret as a property (not as e.g. text).
-	"  from: 'obj '{ "         // It's the property of an object...
-	"      form: enum(indx), "
-	"      want: type(file), " //  ... of type 'file' ...
-	"      seld: @,"           //  ... selected by an alias ...
-	"      from: null() "      //  ... according to the receiving application.
-	"              }"
-	"             }, "
-	"data: @";                 // The data is what we want to set the direct object to.
-
-	NSAppleEventDescriptor *commentdesc=[NSAppleEventDescriptor descriptorWithString:comment];
-
-	FSRef ref;
-	bzero(&ref,sizeof(ref));
-	if(FSPathMakeRef((UInt8 *)[path fileSystemRepresentation],&ref,NULL)!=noErr) return;
-
-	AEDesc filedesc;
-	AEInitializeDesc(&filedesc);
-	if(AECoercePtr(typeFSRef,&ref,sizeof(ref),typeAlias,&filedesc)!=noErr) return;
-
-	AEDesc builtevent,replyevent;
-	AEInitializeDesc(&builtevent);
-	AEInitializeDesc(&replyevent);
-
-	static OSType findersignature='MACS';
-
-	OSErr err=AEBuildAppleEvent(kAECoreSuite,kAESetData,
-	typeApplSignature,&findersignature,sizeof(findersignature),
-	kAutoGenerateReturnID,kAnyTransactionID,
-	&builtevent,NULL,eventformat,&filedesc,[commentdesc aeDesc]);
-
-	AEDisposeDesc(&filedesc);
-
-	if(err!=noErr) return;
-
-	AESendMessage(&builtevent,&replyevent,kAENoReply,kAEDefaultTimeout);
-
-	AEDisposeDesc(&builtevent);
-	AEDisposeDesc(&replyevent);
+	NSAppleEventDescriptor *record=[NSAppleEventDescriptor recordDescriptor];
+	[record setDescriptor:[NSAppleEventDescriptor descriptorWithTypeCode:kind] forKeyword:keyAEDesiredClass];
+	[record setDescriptor:[NSAppleEventDescriptor descriptorWithEnumCode:form] forKeyword:keyAEKeyForm];
+	[record setDescriptor:selector forKeyword:keyAEKeyData];
+	[record setDescriptor:container forKeyword:keyAEContainer];
+	return [record coerceToDescriptorType:typeObjectSpecifier];
 }
 
++(NSAppleEventDescriptor *)commentEvent:(NSString *)comment forPath:(NSString *)path
+{
+	if(![comment length]||![path length]) return nil;
 
+	// Keep the same item across renames and skip symbolic link entries.
+	NSURL *url=[[NSURL fileURLWithPath:path] fileReferenceURL];
+	NSNumber *link=nil;
+	if(![url getResourceValue:&link forKey:NSURLIsSymbolicLinkKey error:NULL]||!link||[link boolValue]) return nil;
 
+	NSAppleEventDescriptor *file=ObjectSpecifier(cFile,formAbsolutePosition,
+		[NSAppleEventDescriptor descriptorWithFileURL:url],[NSAppleEventDescriptor nullDescriptor]);
+	if(!file) return nil;
+	NSAppleEventDescriptor *property=ObjectSpecifier(cProperty,formPropertyID,
+		[NSAppleEventDescriptor descriptorWithTypeCode:'comt'],file);
+	if(!property) return nil;
+
+	NSAppleEventDescriptor *event=[NSAppleEventDescriptor appleEventWithEventClass:kAECoreSuite
+		eventID:kAESetData targetDescriptor:[NSAppleEventDescriptor descriptorWithBundleIdentifier:@"com.apple.finder"]
+		returnID:kAutoGenerateReturnID transactionID:kAnyTransactionID];
+	[event setParamDescriptor:property forKeyword:keyDirectObject];
+	[event setParamDescriptor:[NSAppleEventDescriptor descriptorWithString:comment] forKeyword:keyAEData];
+	return event;
+}
+
++(void)setComment:(NSString *)comment forPath:(NSString *)path
+{
+	if(getenv("APP_SANDBOX_CONTAINER_ID")) return;
+	[[self commentEvent:comment forPath:path] sendEventWithOptions:NSAppleEventSendNoReply|NSAppleEventSendNeverInteract
+		timeout:kAEDefaultTimeout error:NULL];
+}
 
 +(XADError)createLinkAtPath:(NSString *)path withDestinationPath:(NSString *)link
 {
@@ -308,46 +297,6 @@ preservePermissions:(BOOL)preservepermissions
 //
 // Archive post-processing.
 //
-
-#ifdef IsLegacyVersion
-
-+(id)readCloneableMetadataFromPath:(NSString *)path
-{
-	if(!LSSetItemAttribute) return nil;
-
-	NSURL *url=[NSURL fileURLWithPath:path];
-	if(!url) return nil;
-
-	FSRef ref;
-	if(CFURLGetFSRef((CFURLRef)url,&ref))
-	{
-		CFDictionaryRef quarantinedict;
-		if(LSCopyItemAttribute(&ref,kLSRolesAll,kLSItemQuarantineProperties,
-		(CFTypeRef*)&quarantinedict)==noErr)
-		{
-			return [(id)quarantinedict autorelease];
-		}
-	}
-	return nil;
-}
-
-+(void)writeCloneableMetadata:(id)metadata toPath:(NSString *)path
-{
-	if(!LSSetItemAttribute) return;
-
-	NSURL *url=[NSURL fileURLWithPath:path];
-	if(!url) return nil;
-
-	FSRef ref;
-	if(CFURLGetFSRef((CFURLRef)url,&ref))
-	LSSetItemAttribute(&ref,kLSRolesAll,kLSItemQuarantineProperties,metadata);
-}
-
-#else
-
-// NSURLQuarantinePropertiesKey only exists on 10.10, so don't dereference it,
-// but use it as a string. This code will not work on older versions, but is
-// not really important at all so we'll let it slide.
 
 +(id)readCloneableMetadataFromPath:(NSString *)path
 {
@@ -419,9 +368,6 @@ preservePermissions:(BOOL)preservepermissions
 
 	return container;
 }
-
-
-#endif
 
 +(BOOL)copyDateFromPath:(NSString *)src toPath:(NSString *)dest
 {
