@@ -518,8 +518,6 @@
 		A478EF190DCBFDDA007C5A77 /* PGArchiveReader.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGArchiveReader.m; sourceTree = "<group>"; };
 		0ED4A44B0DCC628F007C5A77 /* PGPDFAdapter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGPDFAdapter.h; sourceTree = "<group>"; };
 		0ED4A44C0DCC628F007C5A77 /* PGPDFAdapter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGPDFAdapter.m; sourceTree = "<group>"; };
-		0ED4A8DB0DD00E18007C5A77 /* PGURLLoad.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGURLLoad.m; sourceTree = "<group>"; };
-		0ED4A8DC0DD00E18007C5A77 /* PGURLLoad.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGURLLoad.h; sourceTree = "<group>"; };
 		0ED4AAF60DD18538007C5A77 /* PGFloatingPanelController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGFloatingPanelController.h; sourceTree = "<group>"; };
 		0ED4AAF70DD18538007C5A77 /* PGFloatingPanelController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGFloatingPanelController.m; sourceTree = "<group>"; };
 		0ED4AB150DD18730007C5A77 /* PGInspectorPanelController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGInspectorPanelController.h; sourceTree = "<group>"; };
@@ -538,8 +536,6 @@
 		0EE645AA0DC6508C00A90F86 /* PGWebAdapter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGWebAdapter.m; sourceTree = "<group>"; };
 		0EE646040DC7C6E100A90F86 /* PGResourceAdapter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGResourceAdapter.h; sourceTree = "<group>"; };
 		0EE646050DC7C6E100A90F86 /* PGResourceAdapter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGResourceAdapter.m; sourceTree = "<group>"; };
-		0EE646A80DC8416F00A90F86 /* PGHTMLAdapter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGHTMLAdapter.h; sourceTree = "<group>"; };
-		0EE646A90DC8416F00A90F86 /* PGHTMLAdapter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGHTMLAdapter.m; sourceTree = "<group>"; };
 		0EE6476D0DC8F96C00A90F86 /* PGGenericImageAdapter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGGenericImageAdapter.h; sourceTree = "<group>"; };
 		0EE6476E0DC8F96C00A90F86 /* PGGenericImageAdapter.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = PGGenericImageAdapter.m; sourceTree = "<group>"; };
 		0EE647700DC8FA3A00A90F86 /* PGContainerAdapter.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = PGContainerAdapter.h; sourceTree = "<group>"; };
@@ -764,8 +760,6 @@
 				0ECF36E70C7DC4FC0009EB00 /* PGSubscription.m */,
 				0E01793E10FBEDBB0017FA5A /* PGActivity.h */,
 				0E01793F10FBEDBB0017FA5A /* PGActivity.m */,
-				0ED4A8DC0DD00E18007C5A77 /* PGURLLoad.h */,
-				0ED4A8DB0DD00E18007C5A77 /* PGURLLoad.m */,
 				0EE645930DC63C4700A90F86 /* PGBookmark.h */,
 				0EE645940DC63C4700A90F86 /* PGBookmark.m */,
 			);
@@ -927,8 +921,6 @@
 				0EE647710DC8FA3A00A90F86 /* PGContainerAdapter.m */,
 				0EF543220DC1291600905391 /* PGFolderAdapter.h */,
 				0EF543230DC1291600905391 /* PGFolderAdapter.m */,
-				0EE646A80DC8416F00A90F86 /* PGHTMLAdapter.h */,
-				0EE646A90DC8416F00A90F86 /* PGHTMLAdapter.m */,
 				B581795A121490A60041F0F4 /* PGXMLAdapter.h */,
 				B581795B121490A60041F0F4 /* PGXMLAdapter.m */,
 				0ED4A4180DCBFDDA007C5A77 /* PGArchiveAdapter.h */,

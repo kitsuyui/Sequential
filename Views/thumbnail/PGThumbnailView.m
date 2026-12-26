@@ -38,11 +38,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGGeometry.h"
 #import "PGDocumentController.h"	//	for thumbnail userDefault keys
 
-#if !defined(NDEBUG) && 0	//	used to fix the incorrect -[PGNode isEqual:] bug
-	#import "PGNode.h"
-	#import "PGResourceIdentifier.h"
-#endif
-
 //extern	void	Unpack2HalfUInts(NSUInteger packed, NSUInteger* upper, NSUInteger* lower);
 extern	void	Unpack_ByteSize_FolderImageCounts(uint64_t packed, uint64_t* byteSize,
 												  NSUInteger* folders, NSUInteger* images);
@@ -76,7 +71,6 @@ GetThumbnailSizeFormat(void) {
 #define PGOuterTotalWidth (PGInnerTotalWidth + 2.0f)
 
 typedef NS_ENUM(unsigned int, PGBackgroundType) {
-#if 1
 	PGBackground_NotSelected,
 
 	PGBackground_Selected_Active_MainWindow,
@@ -85,11 +79,6 @@ typedef NS_ENUM(unsigned int, PGBackgroundType) {
 	PGBackground_Selected_ParentOfActive_NotMainWindow,
 	PGBackground_Selected_NotActive_MainWindow,
 	PGBackground_Selected_NotActive_NotMainWindow,
-#else
-	PGBackgroundDeselected,
-	PGBackgroundSelectedActive,
-	PGBackgroundSelectedInactive,
-#endif
 	PGBackgroundCount,
 };
 static NSColor *PGBackgroundColors[PGBackgroundCount];
@@ -676,7 +665,6 @@ DrawUpperAndLower(BOOL const drawAtMidY, NSString* const label, NSColor* const l
 ) {
 	//	stage 1: build the metadata string
 	NSMutableString*	s	=	[NSMutableString string]; // [[NSMutableString new] autorelease];
-#if 1
 	if(showCounts && 0 != folderCount) {
 		[s appendFormat:@"%lu 📂", folderCount];
 	}
@@ -744,62 +732,6 @@ DrawUpperAndLower(BOOL const drawAtMidY, NSString* const label, NSColor* const l
 	//	[s appendFormat:@"0 "STRING_IMAGE_ICON];
 		[s appendString:StringForImageCount(0)];
 	}
-#else
-	if(showCounts && 0 != folderCount) {
-		[s appendFormat:@"%lu 📂", folderCount];
-		if(0 != imageCount)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-	}
-	if(0 != imageCount) {
-		if(showCounts)
-//#define	STRING_IMAGE_ICON	"□"		//	WHITE SQUARE	Unicode: U+25A1, UTF-8: E2 96 A1
-#define	STRING_IMAGE_ICON	"❑"		//	LOWER RIGHT SHADOWED WHITE SQUARE	Unicode: U+2751, UTF-8: E2 9D 91
-//#define	STRING_IMAGE_ICON	"▢"		//	WHITE SQUARE WITH ROUNDED CORNERS	Unicode: U+25A2, UTF-8: E2 96 A2
-//#define	STRING_IMAGE_ICON	"🏞"	//	national park Unicode: U+1F3DE, UTF-8: F0 9F 8F 9E
-//#define	STRING_IMAGE_ICON	"🖼"	//	frame with picture	Unicode: U+1F5BC, UTF-8: F0 9F 96 BC
-			[s appendFormat:@"%lu "STRING_IMAGE_ICON" ", imageCount];
-
-		//	if byte size is not zero and user wants size displayed
-		//	then append it (PDFs return a zero byteSize)
-		if(0 != byteSize && SizeFormatNone != sizeFormat) {
-			//	if possible, display the size with as many decimal digits as
-			//	possible (with a max. of 2) on a single line
-			NSMutableString*	finalStr	=	nil;
-			for(int nDecimalDigits = 3; nDecimalDigits--; ) @autoreleasepool {
-				NSMutableString*	test	=	[NSMutableString stringWithFormat:@"%@%@",
-												 s, StringForByteSizeWithFormat(sizeFormat, byteSize, nDecimalDigits)];
-				MeasuredText	testMT;
-				//	?use frameWithMargin.size instead?
-				MeasureTextInBubbleUsing(test, enabled, attributes, textStorage, layoutManager,
-										 textContainer, frameWithMarginSize, &testMT);
-				if(testMT.textSize.height <= fontLineHeight) {
-					finalStr	=	[test retain];
-					break;
-				}
-			}
-			if(finalStr)
-				s	=	[finalStr autorelease];
-			else
-				//	if the text needs more than a single line, fall back to using
-				//	the default number of decimal digits, which is 0 digits if the
-				//	string shows more than or equal to 10 <units> or 1 digit if the
-				//	string shows less than 10 <units>, eg, 12kiB or 9.3MiB (the
-				//	default string is achieved by passing -1)
-				s	=	[NSMutableString stringWithFormat:@"%@%@",
-						 s, StringForByteSizeWithFormat(sizeFormat, byteSize, -1)];
-		}
-	} else if(SizeFormatNone != sizeFormat) {
-		if(showCounts && 0 != folderCount)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-
-		//	this is a container which has zero images in it; instead of
-		//	showing nothing, show the total size of all of this
-		//	container's children
-		enum { DECIMAL_DIGITS = 2 };
-		s	=	[NSMutableString stringWithFormat:@"%@[%@]", s,
-				 StringForByteSizeWithFormat(sizeFormat, byteSizeOfAllChildren, DECIMAL_DIGITS)];
-	}
-#endif
 	NSCAssert(0 != s.length, @"s.length");
 
 	//	stage 2: measure the extent of the rendered strings, then
@@ -992,19 +924,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 
 - (void)_invalidateItem:(id)item {
 	NSUInteger const i = [_items indexOfObjectIdenticalTo:item];
-#if !defined(NDEBUG) && 0	//	used to fix the incorrect -[PGNode isEqual:] bug
-	NSParameterAssert([item isKindOfClass:PGNode.class]);
-	if (NSNotFound == i) {
-		NSLog(@"item 0x%p [%@]/[%@] is NOT in items [%lu]", (__bridge void*)item,
-			[[[(PGNode*)item parentNode] identifier] displayName],
-			[[(PGNode*)item identifier] displayName], _items.count);
-		for (id i in _items) {
-			NSLog(@"\titem 0x%p [%@]/[%@]", (__bridge void*)i,
-					[[[(PGNode*)i parentNode] identifier] displayName],
-					[[(PGNode*)i identifier] displayName]);
-		}
-	}
-#endif
 	NSAssert(NSNotFound != i, @"i");
 	NSRect const r = [self frameOfItemAtIndex:i withMargin:YES];
 	[self setNeedsDisplayInRect:r];
@@ -1143,9 +1062,7 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 							NSMakeRange(last, first-last) : NSMakeRange(first, 1+last-first)];
 	id<NSFastEnumeration> itemsEnumerator = last < first ?
 		(id<NSFastEnumeration>)items.reverseObjectEnumerator : (id<NSFastEnumeration>)items;
-#if 1	//	optimized
 	NSRect lastItemFrame = NSZeroRect;
-#endif
 	for(id const item in itemsEnumerator) {
 		if([self _isItemSelected:item]) {
 			NSRect const itemFrame = [self frameOfItemAtIndex:[_items indexOfObjectIdenticalTo:item] withMargin:YES];
@@ -1155,7 +1072,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 		}
 		if(![self.dataSource thumbnailView:self canSelectItem:item])
 			continue;
-#if 1	//	optimized
 		//	containers (any kind of folder) are not selected ==> only select viewable items
 		if([self.dataSource thumbnailView:self isContainerItem:item])
 			continue;
@@ -1165,20 +1081,14 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 		NSRect const itemFrame = [self frameOfItemAtIndex:[_items indexOfObjectIdenticalTo:item] withMargin:YES];
 	//	[self setNeedsDisplayInRect:itemFrame];
 		lastItemFrame = itemFrame;	//	[self PG_scrollRectToVisible:itemFrame type:PGScrollLeastToRect];
-#else
-		[self selectItem:item byExtendingSelection:YES]; // NB: this call mutates _selectionAnchor
-#endif
 	}
 
-#if 1	//	optimized
 	if(!NSEqualRects(lastItemFrame, NSZeroRect)) {
 		[self PG_scrollRectToVisible:lastItemFrame type:PGScrollLeastToRect];
 		self.needsDisplay = YES;
 	}
 
 	[self.delegate thumbnailViewSelectionDidChange:self];
-#else
-#endif
 }
 
 - (void)_selectAllDirectChildrenOf:(id)item {
@@ -1427,19 +1337,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 #endif
 		_items = [items copy];
 	}
-#if !defined(NDEBUG) && 0	//	used to fix the incorrect -[PGNode isEqual:] bug
-	else {
-		NSParameterAssert(_items.count == items.count);
-		for(NSUInteger i = 0; i != items.count; ++i) {
-			PGNode *n1 = [_items objectAtIndex:i];
-			PGNode *n2 = [items objectAtIndex:i];
-NSLog(@"n1 %@/%@", n1.parentNode.identifier.displayName, n1.identifier.displayName);
-NSLog(@"n2 %@/%@", n2.parentNode.identifier.displayName, n2.identifier.displayName);
-			NSParameterAssert([n1 isEqualTo:n2]);
-		}
-		NSParameterAssert(_items.count == items.count);
-	}
-#endif
 	[self _validateSelection];
 	[self sizeToFit];
 	[self _scrollToSelectionAnchor:PGScrollCenterToRect];
@@ -1548,7 +1445,6 @@ NSLog(@"n2 %@/%@", n2.parentNode.identifier.displayName, n2.identifier.displayNa
 	CGContextBeginTransparencyLayerWithRect(imageContext, CGRectMake(0, 0, PGOuterTotalWidth, PGBackgroundHeight), NULL);
 	NSRect const r = NSMakeRect(0.0f, 0.0f, PGInnerTotalWidth, PGBackgroundHeight);
 	PGDrawGradient();
-#if 1
 	if(PGBackground_NotSelected != type) {
 		NSColor* c = nil;
 		switch(type) {
@@ -1579,15 +1475,6 @@ NSLog(@"n2 %@/%@", n2.parentNode.identifier.displayName, n2.identifier.displayNa
 			NSRectFillUsingOperation(r, NSCompositingOperationSourceOver);
 		}
 	}
-#else
-	if(PGBackgroundDeselected != type) {
-		NSColor* c = PGBackgroundSelectedActive == type ?
-						[NSColor selectedContentBackgroundColor] :				//	PGBackgroundSelectedActive
-						[NSColor unemphasizedSelectedContentBackgroundColor];	//	PGBackgroundSelectedInactive
-		[[c colorWithAlphaComponent:0.5f] set];
-		NSRectFillUsingOperation(r, NSCompositingOperationSourceOver);
-	}
-#endif
 
 	NSRect const leftHoleRect = NSMakeRect(PGBackgroundHoleSpacingWidth, 0.0f, PGBackgroundHoleWidth, PGBackgroundHoleHeight);
 	NSRect const rightHoleRect = NSMakeRect(PGInnerTotalWidth - PGThumbnailMarginWidth + PGBackgroundHoleSpacingWidth, 0.0f, PGBackgroundHoleWidth, PGBackgroundHoleHeight);
@@ -1596,16 +1483,11 @@ NSLog(@"n2 %@/%@", n2.parentNode.identifier.displayName, n2.identifier.displayNa
 	[[NSBezierPath PG_bezierPathWithRoundRect:rightHoleRect cornerRadius:2.0f] fill];
 	[[NSColor clearColor] set];
 
-#if 1
 	[NSGraphicsContext saveGraphicsState];
 	[NSGraphicsContext currentContext].compositingOperation = NSCompositingOperationCopy;
 	[[NSBezierPath PG_bezierPathWithRoundRect:NSOffsetRect(leftHoleRect, 0.0f, 1.0f) cornerRadius:2.0f] fill];
 	[[NSBezierPath PG_bezierPathWithRoundRect:NSOffsetRect(rightHoleRect, 0.0f, 1.0f) cornerRadius:2.0f] fill];
 	[NSGraphicsContext restoreGraphicsState];
-#else
-	[[NSBezierPath PG_bezierPathWithRoundRect:NSOffsetRect(leftHoleRect, 0.0f, 1.0f) cornerRadius:2.0f] PG_fillUsingOperation:NSCompositingOperationCopy];
-	[[NSBezierPath PG_bezierPathWithRoundRect:NSOffsetRect(rightHoleRect, 0.0f, 1.0f) cornerRadius:2.0f] PG_fillUsingOperation:NSCompositingOperationCopy];
-#endif
 
 	CGContextEndTransparencyLayer(imageContext);
 	[background unlockFocus];
@@ -1671,11 +1553,7 @@ NSLog(@"view %p [%@], has window: %p [%@] \"%@\", is key %c, is 1st responder %c
 	NSRect const *rects = NULL;
 	[self getRectsBeingDrawn:&rects count:&count];
 
-#if 1
 	[[self _backgroundColorWithType:PGBackground_NotSelected] set];
-#else
-	[[self _backgroundColorWithType:PGBackgroundDeselected] set];
-#endif
 	NSRectFillList(rects, count);
 
 #if __has_feature(objc_arc)
@@ -1701,26 +1579,13 @@ NSLog(@"view %p [%@], has window: %p [%@] \"%@\", is key %c, is 1st responder %c
 	BOOL const	showThumbnailContainerChildSizeTotal = [sud boolForKey:PGShowThumbnailContainerChildSizeTotalKey];
 	NSInteger const	thumbnailSizeFormat = GetThumbnailSizeFormat();
 	NSUInteger i = 0;
-#if 1
 	id activeNode = [self.dataSource activeNodeForThumbnailView:self];
-#endif
-#if 0	//	debugging
-NSMutableString *logStr = [NSMutableString stringWithFormat:@"self %p activeNode %p sel.count %lu",
-(__bridge const void *)self, (__bridge const void *)activeNode, [self _selectionCount]];
-#endif	//	debugging
 	for(; i < _items.count; i++) {
 		NSRect const frameWithMargin = [self frameOfItemAtIndex:i withMargin:YES];
 		if(!PGIntersectsRectList(frameWithMargin, rects, count)) continue;
 		id const item = _items[i];
 		if([self _isItemSelected:item]) {
 			[nilShadow set];
-#if 1
-	#if 0	//	debugging
-if(activeNode == item)
-	[logStr appendFormat:@" [%lu]%p*", i, (__bridge const void *)item];
-else
-	[logStr appendFormat:@" [%lu]%p", i, (__bridge const void *)item];
-	#endif	//	debugging
 			PGBackgroundType bgType;
 			if ([self _isDisplayControllerTheMainWindow]) {
 				if(activeNode == item)
@@ -1738,19 +1603,10 @@ else
 					bgType = PGBackground_Selected_NotActive_NotMainWindow;
 			}
 			[[self _backgroundColorWithType:bgType] set];
-#else
-			[[self _backgroundColorWithType:[self PG_isActive] ? PGBackgroundSelectedActive : PGBackgroundSelectedInactive] set];
-#endif
 		//	[NSColor.yellowColor set];
 			NSRectFill(frameWithMargin);
 			[shadow set];
 		}
-#if 0	//	debugging
-else {
-if(activeNode == item)
-	[logStr appendFormat:@" [%lu]%p!", i, (__bridge const void *)item];
-}
-#endif	//	debugging
 		NSImage *const thumb = [self.dataSource thumbnailView:self thumbnailForItem:item];
 		if(!thumb) {
 			[NSBezierPath PG_drawSpinnerInRect:NSInsetRect([self frameOfItemAtIndex:i withMargin:NO], 20.0f, 20.0f)
@@ -1822,17 +1678,7 @@ if(activeNode == item)
 				fontLineHeight = ceil(font.ascender - font.descender);
 			}
 
-#if 1
 			//	this is now done inside MeasureTextInBubble()
-#else
-			//	while disabledControlTextColor can be used, it's much harder
-			//	to read so controlTextColor is used for disabled items
-			attributes[NSForegroundColorAttributeName] = enabled ?
-						NSColor.controlTextColor : //alternateSelectedControlTextColor :
-						NSColor.controlTextColor; // disabledControlTextColor;
-		//	[attributes setObject:enabled ? [NSColor alternateSelectedControlTextColor] : [NSColor disabledControlTextColor]
-		//					forKey:NSForegroundColorAttributeName];
-#endif
 
 			static NSTextStorage *textStorage = nil;
 			static NSLayoutManager *layoutManager = nil;
@@ -1851,7 +1697,6 @@ if(activeNode == item)
 				textContainer.lineFragmentPadding = 0;
 			}
 
-#if 1	//	v5: 2 bubbles, no need for localized strings, can work on 10.14 (does not rely on 11.x APIs),
 		//	and supports text bubble fitting into the smallest rectangle possible
 			NSColor *const labelColor = [self.dataSource thumbnailView:self labelColorForItem:item];
 			if(!isContainer /* || hasRealThumbnail */) {
@@ -1928,80 +1773,6 @@ if(activeNode == item)
 						enabled, attributes, textStorage, layoutManager, textContainer, fontLineHeight,
 						frame, frameWithMargin.size);
 			}
-#elif 1	//	v4: 2 bubbles, no need for localized strings, can work on 10.14 (does not rely on 11.x APIs)
-			NSUInteger const folderAndImageCount = [self.dataSource thumbnailView:self
-										 folderAndImageDirectChildrenCountForItem:item];
-			if(folderAndImageCount == NSUIntegerMax || 0 == folderAndImageCount) {
-				DrawTextInBubble(label, labelColor, attributes, enabled, frame, BubblePositionMiddle,
-								 textStorage, layoutManager, textContainer);
-			} else {
-				NSUInteger	folderCount = 0, imageCount = 0;
-				Unpack2HalfUInts(folderAndImageCount, &folderCount, &imageCount);
-				NSMutableString*	s = [[NSMutableString new] autorelease];
-				if(0 != folderCount)
-					[s appendFormat:@"📂 %lu", folderCount];
-				if(0 != imageCount) {
-					if(0 != folderCount)
-						[s appendString:@"  "];
-					[s appendFormat:@"🖼 %lu", imageCount];
-				}
-				NSAssert(0 != s.length, @"s.length");
-
-				MeasuredText	lowerMT, upperMT;
-				MeasureTextInBubble(s, enabled, attributes, textStorage, layoutManager, textContainer, &lowerMT);
-
-				MeasureTextInBubble(label, enabled, attributes, textStorage, layoutManager, textContainer, &upperMT);
-
-				const CGFloat upperH = upperMT.size.height - 2 * upperMT.margins.dy;
-				const CGFloat lowerH = lowerMT.size.height - 2 * lowerMT.margins.dy;
-#define UPPER_LOWER_GAP 2.0f
-				const CGFloat totalH = upperH + lowerH + UPPER_LOWER_GAP;
-				CGFloat dy = totalH / -2.0f;
-#define BOTTOM_GAP 8.0f
-				if((PGThumbnailSize / -2.0f) + BOTTOM_GAP < dy)	//	is there enough space to shift the bubbles down?
-#define BUBBLE_DOWN_SHIFT 8.0f
-					dy	+=	BUBBLE_DOWN_SHIFT;
-				DrawTextInBubbleBy(labelColor, frame, dy, layoutManager, &upperMT);
-
-				//	need to reset layoutManager and textContainer before drawing lower string
-				MeasureTextInBubble(s, enabled, attributes, textStorage, layoutManager, textContainer, &lowerMT);
-				DrawTextInBubbleBy(labelColor, frame, dy + upperH + UPPER_LOWER_GAP, layoutManager, &lowerMT);
-			}
-#elif 1	//	v3: 2 bubbles (needs localized strings but those strings are now removed from the .strings file)
-			NSInteger const childCount = [self.dataSource thumbnailView:self directChildrenCountForItem:item];
-
-			DrawTextInBubble(label, labelColor, attributes, enabled, frame,
-							 NSNotFound != childCount ? BubblePositionAbove : BubblePositionMiddle,
-							 textStorage, layoutManager, textContainer);
-			if(NSNotFound != childCount) {
-				NSString* formattedMessage = nil;
-				if(!childCount)
-					formattedMessage = NSLocalizedString(@"empty", @"(empty)");
-				else if(1 == childCount)
-					formattedMessage = NSLocalizedString(@"1 item", @"1 item");
-				else
-					formattedMessage = NSLocalizedString(@"%lu items", @"%lu items");
-
-				DrawTextInBubble([NSString stringWithFormat:formattedMessage, childCount],
-								 labelColor, attributes, enabled, frame, BubblePositionBelow,
-								 textStorage, layoutManager, textContainer);
-			}
-#elif 1	//	v2: moved into a function
-			DrawTextInBubble(label, labelColor, attributes, enabled, frame, BubblePositionMiddle,
-							 textStorage, layoutManager, textContainer);
-#else	//	v1: original code
-			(void)DrawTextInBubble;
-			[[textStorage mutableString] setString:label];
-			[textStorage setAttributes:attributes range:NSMakeRange(0, [textStorage length])];
-			textContainer.containerSize	=	NSMakeSize(PGThumbnailSize - 12.0f, PGThumbnailSize - 8.0f);
-			NSRange const glyphRange = [layoutManager glyphRangeForTextContainer:textContainer];
-			NSSize const labelSize = [layoutManager usedRectForTextContainer:textContainer].size;
-			[textContainer setContainerSize:labelSize]; // We center the text in the text container, so the final size has to be the right width.
-			NSRect const labelRect = NSIntegralRect(NSMakeRect(NSMidX(frame) - labelSize.width / 2.0f, NSMidY(frame) - labelSize.height / 2.0f, labelSize.width, labelSize.height));
-			[[(labelColor ? labelColor : NSColor.controlBackgroundColor) colorWithAlphaComponent:0.5f] set];
-			[[NSBezierPath PG_bezierPathWithRoundRect:NSInsetRect(labelRect, -4.0f, -2.0f) cornerRadius:6.0f] fill];
-			[layoutManager drawGlyphsForGlyphRange:glyphRange atPoint:labelRect.origin];
-#endif
 			[shadow set];
 		} else if(![self.dataSource thumbnailView:self tagColorsForItem:item].count) {	//	2026/10/28 tags are drawn below
 			NSColor *const labelColor = [self.dataSource thumbnailView:self labelColorForItem:item];
@@ -2041,9 +1812,6 @@ if(activeNode == item)
 			[NSGraphicsContext restoreGraphicsState];
 		}
 	}
-#if 0	//	debugging
-NSLog(@"%@", logStr);
-#endif	//	debugging
 	[nilShadow set];
 }
 
@@ -2088,20 +1856,12 @@ NSLog(@"%@", logStr);
 }
 - (IBAction)selectAll:(id)sender
 {
-#if 1
 	//	2023/09/18 optimized version
 	NSUInteger const count = _items.count;
 	if(0 == count)
 		return;
 
 	[self _selectItemsFrom:count to:0];
-#else
-	NSMutableSet *const selection = [NSMutableSet set];
-	for(id const item in _items)
-		if([[self dataSource] thumbnailView:self canSelectItem:item])
-			[selection addObject:item];
-	[self setSelection:selection];
-#endif
 }
 
 //	MARK: -
@@ -2135,17 +1895,7 @@ NSLog(@"%@", logStr);
 	if(anEvent.modifierFlags & NSEventModifierFlagCommand) [self toggleSelectionOfItem:item];
 	else if(validItemHit && _selectionAnchor && (anEvent.modifierFlags & NSEventModifierFlagShift)) {
 		NSUInteger const si = [_items indexOfObjectIdenticalTo:_selectionAnchor];
-#if 1
 		[self _selectItemsFrom:si to:i];
-#else
-		NSAssert(NSNotFound != si, @"si");
-		NSArray *const items = [_items subarrayWithRange:i < si ? NSMakeRange(i, si-i) : NSMakeRange(si, 1+i-si)];
-		for(id const item in i < si ? (id<NSFastEnumeration>)items.reverseObjectEnumerator : (id<NSFastEnumeration>)items) {
-			if(![self.dataSource thumbnailView:self canSelectItem:item]) continue;
-			if([self _isItemSelected:item]) continue;
-			[self selectItem:item byExtendingSelection:YES]; // NB: this call mutates _selectionAnchor
-		}
-#endif
 	} else if(validItemHit && _selectionAnchor && (anEvent.modifierFlags & NSEventModifierFlagOption)) {
 		//	2023/09/18 option-clicking selects the item's direct children
 		[self _selectAllDirectChildrenOf:item];

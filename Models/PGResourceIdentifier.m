@@ -369,7 +369,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 	//	2026/12/08 added; 2026/12/09 while the file has the same name (its
 	//	resolved URL can differ, eg /private/tmp instead of /tmp)
 	if(self.prefetchedNaturalDisplayName && [URL.lastPathComponent isEqualToString:self.prefetchedNameURL.lastPathComponent]) return self.prefetchedNaturalDisplayName;
-#if 1
 	if(!URL)
 		return [NSString string];
 
@@ -382,18 +381,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 	name = PGEqualObjects(path, @"/") ? URL.absoluteString : path.lastPathComponent;
 	return [name PG_stringByReplacingOccurrencesOfCharactersInSet:NSCharacterSet.newlineCharacterSet
 													   withString:[NSString string]];
-#else
-	NSString *name = @"";
-	if(URL) {
-		if(LSCopyDisplayNameForURL((CFURLRef)URL, (CFStringRef *)&name) == noErr && name)
-			[name autorelease];
-		else {
-			NSString *const path = [URL path];
-			name = PGEqualObjects(path, @"/") ? [URL absoluteString] : [path lastPathComponent];
-		}
-	}
-	return [name PG_stringByReplacingOccurrencesOfCharactersInSet:[NSCharacterSet newlineCharacterSet] withString:@""];
-#endif
 }
 - (void)setNaturalDisplayName:(NSString *)aString
 {
@@ -433,7 +420,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 {
 	self.cachedTagLabels = nil;
 }
-#if 1
 - (NSColor*)labelColor
 {
 	NSError* error = nil;
@@ -442,18 +428,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 		return nil;
 	return value;
 }
-#else
-//- (PGLabelColor)labelColor	2021/07/21 modernized
-{
-	FSRef ref;
-	FSCatalogInfo catalogInfo;
-	if(![self getRef:&ref byFollowingAliases:NO] || FSGetCatalogInfo(&ref, kFSCatInfoFinderInfo | kFSCatInfoNodeFlags, &catalogInfo, NULL, NULL, NULL) != noErr) return PGLabelNone;
-	UInt16 finderFlags;
-	if(catalogInfo.nodeFlags & kFSNodeIsDirectoryMask) finderFlags = ((FolderInfo *)&catalogInfo.finderInfo)->finderFlags;
-	else finderFlags = ((FileInfo *)&catalogInfo.finderInfo)->finderFlags;
-	return (finderFlags >> 1) & 0x07;
-}
-#endif
 
 //	MARK: -
 
@@ -746,7 +720,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 
 - (NSURL *)URLByFollowingAliases:(BOOL)flag
 {
-#if 1
 	if(!flag && _cachedURL)	//	2026/12/08 moved up: the bookmark data may not have been made yet
 	#if __has_feature(objc_arc)
 		return _cachedURL;
@@ -784,18 +757,6 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 	[self cacheURL:url];
 
 	return url;
-#else
-	if(!flag && _cachedURL)
-		return [[_cachedURL retain] autorelease];
-
-	FSRef ref;
-	if(![self getRef:&ref byFollowingAliases:flag])
-		return nil;
-
-	NSURL *const URL = [(NSURL *)CFURLCreateFromFSRef(kCFAllocatorDefault, &ref) autorelease];
-	if(!flag) [self cacheURL:URL];
-	return URL;
-#endif
 }
 /* - (BOOL)getRef:(out FSRef *)outRef byFollowingAliases:(BOOL)flag
 {
@@ -846,17 +807,9 @@ NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification = @"PGDi
 	if(obj == self) return YES;
 	if(![obj isKindOfClass:[PGAliasIdentifier class]])
 		return [super isEqual:obj];
-#if 1
 	NSURL *const selfURL = [self URLByFollowingAliases:YES];
 	NSURL *const objURL = [obj URLByFollowingAliases:YES];
 	return [selfURL isEqual:objURL];
-#else
-	FSRef ourRef, theirRef;
-	if(![self getRef:&ourRef byFollowingAliases:NO validate:NO] ||
-	   ![obj getRef:&theirRef byFollowingAliases:NO validate:NO])
-		return NO;
-	return FSCompareFSRefs(&ourRef, &theirRef) == noErr;
-#endif
 }
 
 @end

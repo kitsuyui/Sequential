@@ -65,39 +65,19 @@ typedef NS_ENUM(NSUInteger, AEIconType) {
 
 @end
 
-/* @interface NSImageRep(PGAppKitAdditions)
-
-- (NSBitmapImageRep *)PG_thumbnailWithMaxSize:(NSSize)size orientation:(PGOrientation)orientation opaque:(BOOL)opaque;
-
-@end
-
-@interface NSMenu(PGAppKitAdditions)
-
-- (void)PG_removeAllItems; // -[NSMenu removeAllItems] requires 10.6.
-
-@end */
-
 @interface NSMenuItem(PGAppKitAdditions)
 
 - (void)PG_addAfterItem:(NSMenuItem *)anItem;
 - (void)PG_removeFromMenu;
-- (BOOL)PG_performAction; // Uses undocumented calls to highlight the item appropriately. Returns whether the item was enabled (and the action was performed).
+- (BOOL)PG_performAction; // Returns whether the item was enabled (and the action was performed).
 
 @end
 
 @interface NSScreen(PGAppKitAdditions)
 
 + (NSScreen *)PG_mainScreen; // Returns the real main screen (the screen containing the menu bar).
-//- (BOOL)PG_setDesktopImageURL:(NSURL *)URL;
 
 @end
-
-/* @interface NSView(PGAppKitAdditions)
-
-- (void)PG_setEnabled:(BOOL)enabled recursive:(BOOL)recursive;
-- (BOOL)PG_isActive;
-
-@end */
 
 @interface NSWindow(PGAppKitAdditions)
 

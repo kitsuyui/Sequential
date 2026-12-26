@@ -276,37 +276,21 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	if(!(info.draggingSourceOperationMask & NSDragOperationGeneric)) return NSDragOperationNone;
 	NSPasteboard *const pboard = info.draggingPasteboard;
 	NSArray *const types = pboard.types;
-#if 1
 	if([types containsObject:NSPasteboardTypeFileURL]) {
 		return NSDragOperationGeneric;	//	2023/08/16 bugfix: no complex testing is now done
 	} else if([types containsObject:NSPasteboardTypeURL]) {
 		return [NSURL URLFromPasteboard:pboard] ? NSDragOperationGeneric : NSDragOperationNone;
 	}
-#else
-	if([types containsObject:NSFilenamesPboardType]) {
-		NSArray *const paths = [pboard propertyListForType:NSFilenamesPboardType];
-		return [paths count] == 1 ? NSDragOperationGeneric : NSDragOperationNone;
-	} else if([types containsObject:NSPasteboardTypeURL]) {
-		return [NSURL URLFromPasteboard:pboard] ? NSDragOperationGeneric : NSDragOperationNone;
-	}
-#endif
 	return NSDragOperationNone;
 }
 - (BOOL)window:(PGDocumentWindow *)window performDragOperation:(id<NSDraggingInfo>)info
 {
 	NSPasteboard *const pboard = info.draggingPasteboard;
 	NSArray *const types = pboard.types;
-#if 1
 	if([types containsObject:NSPasteboardTypeFileURL])
 		return !![[PGDocumentController sharedDocumentController] openDocumentWithContentsOfURL:[[[pboard propertyListForType:NSPasteboardTypeFileURL] lastObject] PG_fileURL] display:YES];
 	else if([types containsObject:NSPasteboardTypeURL])
 		return !![[PGDocumentController sharedDocumentController] openDocumentWithContentsOfURL:[NSURL URLFromPasteboard:pboard] display:YES];
-#else
-	if([types containsObject:NSFilenamesPboardType])
-		return !![[PGDocumentController sharedDocumentController] openDocumentWithContentsOfURL:[[[pboard propertyListForType:NSFilenamesPboardType] lastObject] PG_fileURL] display:YES];
-	else if([types containsObject:NSPasteboardTypeURL])
-		return !![[PGDocumentController sharedDocumentController] openDocumentWithContentsOfURL:[NSURL URLFromPasteboard:pboard] display:YES];
-#endif
 	return NO;
 }
 

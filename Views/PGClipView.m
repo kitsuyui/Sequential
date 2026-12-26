@@ -397,11 +397,7 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 	PGDragMode dragMode = PGNotDragging;
 	NSValue *const dragModeValue = [NSValue valueWithPointer:&dragMode];
 	[self PG_performSelector:@selector(_beginPreliminaryDrag:) withObject:dragModeValue fireDate:nil interval:
-#if __LP64__
 		[NSEvent doubleClickInterval]
-#else
-		GetDblTime() / 60.0f
-#endif
 		options:kNilOptions mode:NSEventTrackingRunLoopMode];
 	NSPoint const originalPoint = firstEvent.locationInWindow; // Don't convert the point to our view coordinates, since we change them when scrolling.
 	NSPoint finalPoint = originalPoint; // We use CGAssociateMouseAndMouseCursorPosition() to prevent the mouse from moving during the drag, so we have to keep track of where it should reappear ourselves.
@@ -443,19 +439,11 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 //NSLog(@"[NSCursor pop] 1");
 		if(PGMouseHiddenDraggingStyle) {
 			CGAssociateMouseAndMouseCursorPosition(true);
-#if 1
 			//	2022/11/09 this is probably wrong...
 		//	NSPoint const screenPoint = PGPointInRect([[self window] convertBaseToScreen:finalPoint], [[self window] PG_contentRect]);
 			NSPoint const screenPoint = PGPointInRect([self.window convertPointToScreen:finalPoint], [self.window PG_contentRect]);
 			CGDisplayMoveCursorToPoint(CGMainDisplayID(),	//CGDirectDisplayID display,
 				CGPointMake(round(screenPoint.x), round(CGDisplayPixelsHigh(kCGDirectMainDisplay) - screenPoint.y)));
-#else
-			//	2021/07/21 disabled because it's using deprecated APIs and it's unsure what this is doing
-			NXEventHandle const handle = NXOpenEventStatus();
-			NSPoint const screenPoint = PGPointInRect([[self window] convertBaseToScreen:finalPoint], [[self window] PG_contentRect]);
-			IOHIDSetMouseLocation((io_connect_t)handle, round(screenPoint.x), round(CGDisplayPixelsHigh(kCGDirectMainDisplay) - screenPoint.y)); // Use this function instead of CGDisplayMoveCursorToPoint() because it doesn't make the mouse lag briefly after being moved.
-			NXCloseEventStatus(handle);
-#endif
 			[NSCursor unhide];
 		}
 		dragMode = PGNotDragging;

@@ -672,13 +672,6 @@
 		<string>arm64</string>
 		<string>x86_64</string>
 	</array>
-	<key>LSMinimumSystemVersionByArchitecture</key>
-	<dict>
-		<key>arm64</key>
-		<string>11.4</string>
-		<key>x86_64</key>
-		<string>10.6</string>
-	</dict>
 	<key>NSMainNibFile</key>
 	<string>PGMenu</string>
 	<key>NSPrincipalClass</key>

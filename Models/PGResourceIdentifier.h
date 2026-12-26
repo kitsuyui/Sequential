@@ -29,8 +29,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 extern NSString *const PGDisplayableIdentifierIconDidChangeNotification;
 extern NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification;
 
-#if 1	//	2021/07/21 modernized
-
 @interface PGResourceIdentifier : NSObject <NSSecureCoding>	//	NSCoding
 
 + (instancetype)resourceIdentifierWithURL:(NSURL *)URL;
@@ -60,48 +58,6 @@ extern NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification;
 - (PGSubscription *)subscriptionWithDescendents:(BOOL)flag;
 
 @end
-
-#else
-/*
-
-enum {
-	PGLabelNone   = 0,
-	PGLabelRed    = 6,
-	PGLabelOrange = 7,
-	PGLabelYellow = 5,
-	PGLabelGreen  = 2,
-	PGLabelBlue   = 4,
-	PGLabelPurple = 3,
-	PGLabelGray   = 1
-};
-typedef UInt8 PGLabelColor;
-
-@interface PGResourceIdentifier : NSObject <NSCoding>
-
-+ (id)resourceIdentifierWithURL:(NSURL *)URL;
-//+ (id)resourceIdentifierWithAliasData:(const uint8_t *)data length:(NSUInteger)length; // For backward compatability.
-
-@property(readonly) PGResourceIdentifier *identifier;
-@property(readonly) PGDisplayableIdentifier *displayableIdentifier;
-@property(readonly) PGResourceIdentifier *superidentifier;
-@property(readonly) PGResourceIdentifier *rootIdentifier;
-@property(readonly) NSURL *URL; // Equivalent to -URLByFollowingAliases:NO.
-@property(readonly) NSInteger index;
-@property(readonly) BOOL hasTarget;
-@property(readonly) BOOL isFileIdentifier;
-
-- (PGResourceIdentifier *)subidentifierWithIndex:(NSInteger)index;
-
-- (NSURL *)superURLByFollowingAliases:(BOOL)flag; // Our URL, or our superidentifier's otherwise.
-- (NSURL *)URLByFollowingAliases:(BOOL)flag;
-- (BOOL)getRef:(out FSRef *)outRef byFollowingAliases:(BOOL)flag;
-
-- (PGSubscription *)subscriptionWithDescendents:(BOOL)flag;
-
-@end
-
-*/
-#endif
 
 //	MARK: -
 

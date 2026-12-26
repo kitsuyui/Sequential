@@ -147,14 +147,9 @@ NSString *const PGBezelPanelFrameDidChangeNotification    = @"PGBezelPanelFrameD
 {
 	if(![self.contentView respondsToSelector:@selector(bezelPanel:frameForContentRect:scale:)])
 		return;
-#if 1	//	2021/07/21 modernized
 	NSRect const f = [self.contentView bezelPanel:self
 							  frameForContentRect:PGInsetRect([aWindow PG_contentRect], _frameInset)
 											scale:(CGFloat)1.0];
-#else
-	CGFloat const s = [self userSpaceScaleFactor];
-	NSRect const f = [[self contentView] bezelPanel:self frameForContentRect:PGInsetRect([aWindow PG_contentRect], PGScaleInset(_frameInset, 1.0f / s)) scale:s];
-#endif
 	if(NSEqualRects(self.frame, f))
 		return;
 //	if(flag) NSDisableScreenUpdates();	2021/07/21 deprecated

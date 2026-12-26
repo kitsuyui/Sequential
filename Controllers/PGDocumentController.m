@@ -297,7 +297,6 @@ PGTaggedItemsFolder(void)
 	openPanel.accessoryView = [self _openPanelAccessoryViewWithFolderDepthPopUp:depthPopUp];
 	openPanel.accessoryViewDisclosed = YES;
 	NSURL *const URL = self.currentDocument.rootIdentifier.URL;
-#if 1
 	if(URL.isFileURL)
 		openPanel.directoryURL		=	URL.URLByDeletingLastPathComponent;
 	//	2026/10/28 allowedFileTypes relied on HFS type codes (eg, 'fold') which
@@ -310,10 +309,6 @@ PGTaggedItemsFolder(void)
 	}
 	openPanel.allowedContentTypes	=	contentTypes;
 	NSModalResponse	response	=	[openPanel runModal];
-#else
-	NSString *const path = [URL isFileURL] ? [URL path] : nil;
-	NSInteger	response	=	[openPanel runModalForDirectory:[path stringByDeletingLastPathComponent] file:[path lastPathComponent] types:[PGResourceAdapter supportedFileTypes]];
-#endif
 	if(response == NSModalResponseOK) {
 		PGDocument *const oldDoc = self.currentDocument;
 		//	2026/10/28 apply the chosen folder depth; folders which are already
@@ -1387,7 +1382,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 			recentItemsData = [defaults objectForKey:PGRecentItemsDeprecatedKey];
 			[defaults removeObjectForKey:PGRecentItemsDeprecatedKey]; // Don't leave unused data around.
 		}
-#if 1
 		NSArray*	rdia = nil;
 		if(recentItemsData) {
 			NSError* error = nil;
@@ -1401,10 +1395,6 @@ HandlePostEnterFullScreen(PGFloatingPanelController *panel, BeforeState state) {
 			//	calling -setRecentDocumentIdentifiers: will pointlessly write the list
 			//	back out so avoid doing that by using a private setter
 			[self _setRecentDocumentIdentifiers:rdia];
-#else
-		[self setRecentDocumentIdentifiers:recentItemsData ?
-		 [NSKeyedUnarchiver unarchiveObjectWithData:recentItemsData] : [NSArray array]];
-#endif
 		_fullscreen = [[defaults objectForKey:PGFullscreenKey] boolValue];
 
 		_documents = [NSMutableArray<PGDocument*> new];

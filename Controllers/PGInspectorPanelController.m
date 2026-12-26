@@ -474,19 +474,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 		Check other properties as well.
 	*/
-#if 0
-	{
-	//	id value = [dict objectForKey:(NSString *)kCGImagePropertyExifComponentsConfiguration];
-	//	if(value)
-	//		NSLog(@"kCGImagePropertyExifComponentsConfiguration value = %@, %@ (%@)",
-	//				value, [value description], [[value class] description]);
-
-		id value2 = [properties objectForKey:@"Components Configuration"];
-		if(value2)
-			NSLog(@"kCGImagePropertyExifComponentsConfiguration value = '%@' (%@), dict =\n%@\nproperties =\n%@",
-					value2, [[value2 class] description], dict, properties);
-	}
-#endif
 
 	NSNumber *const depth = dict[(NSString *)kCGImagePropertyDepth];
 	if(depth)
@@ -517,11 +504,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	NSString *const dateTime = [self _stringWithDateTime:TIFFDict[(NSString *)kCGImagePropertyTIFFDateTime] subsecTime:exifDict[(NSString *)kCGImagePropertyExifSubsecTime]];
 	[properties PG_setObject:dateTime forKey:@"Date/Time (Created)"];
 
-#if 1
 	NSString *const dateTimeOriginal = [self _stringWithDateTime:exifDict[(NSString *)kCGImagePropertyExifDateTimeOriginal] subsecTime:exifDict[(NSString *)kCGImagePropertyExifSubsecTimeOriginal]];
-#else
-	NSString *const dateTimeOriginal = [self _stringWithDateTime:[exifDict objectForKey:(NSString *)kCGImagePropertyExifDateTimeOriginal] subsecTime:[exifDict objectForKey:(NSString *)kCGImagePropertyExifSubsecTimeOrginal]];
-#endif
 	if(!PGEqualObjects(dateTime, dateTimeOriginal)) [properties PG_setObject:dateTimeOriginal forKey:@"Date/Time (Original)"];
 
 	NSString *const dateTimeDigitized = [self _stringWithDateTime:exifDict[(NSString *)kCGImagePropertyExifDateTimeDigitized] subsecTime:exifDict[(NSString *)kCGImagePropertyExifSubsecTimeDigitized]];
@@ -619,10 +602,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
  */
 - (nullable id)tableView:(NSTableView *)tableView objectValueForTableColumn:(nullable NSTableColumn *)tableColumn row:(NSInteger)row
 {//id<NSTableViewDataSource>* a = nil;
-#if 0
-	NSParameterAssert(tableColumn == _labelColumn);
-	return _matchingLabels[row];
-#else
 	NSString *const label = _matchingLabels[row];
 //printf("%p\n", tableColumn);
 	#if __has_feature(objc_arc)
@@ -639,7 +618,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	}
 	#endif
 	return nil;
-#endif
 }
 
 //	MARK: id<NSTableViewDelegate>

@@ -72,7 +72,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 + (void)initialize
 {
 	if([PGPrefObject class] != self) return;
-#if 1
 	[NSUserDefaults.standardUserDefaults registerDefaults:@{
 		PGShowsInfoKey: @YES,
 		PGShowsThumbnailsKey: @YES,
@@ -84,19 +83,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 		PGTimerIntervalKey: @30.0f,
 		PGBaseOrientationKey: @( PGUpright )
 	}];
-#else
-	[[NSUserDefaults standardUserDefaults] registerDefaults:[NSDictionary dictionaryWithObjectsAndKeys:
-		[NSNumber numberWithBool:YES], PGShowsInfoKey,
-		[NSNumber numberWithBool:YES], PGShowsThumbnailsKey,
-		[NSNumber numberWithBool:NO], PGReadingDirectionRightToLeftKey,
-		[NSNumber numberWithInteger:PGConstantFactorScale], PGImageScaleModeKey,
-		[NSNumber numberWithDouble:1.0f], PGImageScaleFactorKey,
-		[NSNumber numberWithBool:YES], PGAnimatesImagesKey,
-		[NSNumber numberWithInteger:PGSortByName | PGSortRepeatMask], PGSortOrderKey,
-		[NSNumber numberWithDouble:30.0f], PGTimerIntervalKey,
-		[NSNumber numberWithUnsignedInteger:PGUpright], PGBaseOrientationKey,
-		nil]];
-#endif
 }
 
 //	MARK: - PGPrefObject

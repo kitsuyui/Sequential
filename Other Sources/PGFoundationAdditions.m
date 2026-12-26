@@ -354,18 +354,11 @@ OSType PGOSTypeFromString(NSString *str)
 }
 - (NSString *)PG_displayName
 {
-#if 1
 	NSError* error = nil;
 	NSString* name = nil;
 	if(![[self PG_fileURL] getResourceValue:&name forKey:NSURLLocalizedNameKey error:&error] || nil != error || !name)
 		return [NSFileManager.defaultManager displayNameAtPath:self];
 	return name;
-#else
-	NSString *displayName = nil;
-	if(LSCopyDisplayNameForURL((CFURLRef)[self PG_fileURL], (CFStringRef *)&displayName) == noErr && displayName)
-		return [displayName autorelease];
-	return [[NSFileManager defaultManager] displayNameAtPath:self];
-#endif
 }
 
 //	MARK: -
@@ -510,13 +503,9 @@ OSType PGOSTypeFromString(NSString *str)
 			}
 		}
 	}
-#if 1
 	//	- (nullable NSString *)stringByAddingPercentEscapesUsingEncoding:(NSStringEncoding)enc API_DEPRECATED("Use -stringByAddingPercentEncodingWithAllowedCharacters: instead, which always uses the recommended UTF-8 encoding, and which encodes for a specific URL component or subcomponent since each URL component or subcomponent has different rules for what characters are valid.");
 	[URL appendString:path];
 	return [self URLWithString:[URL stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLPathAllowedCharacterSet]]];
-#else
-	return [self URLWithString:[URL stringByAddingPercentEscapesUsingEncoding:NSUTF8StringEncoding]];
-#endif
 }
 
 - (NSImage *)PG_icon
@@ -532,7 +521,6 @@ OSType PGOSTypeFromString(NSString *str)
 //	MARK: -
 @implementation NSUserDefaults(PGFoundationAdditions)
 
-#if 1
 - (id)PG_decodeObjectOfClass:(Class)class forKey:(NSString *)defaultName {
 	NSData *const data = [self dataForKey:defaultName];
 	if(!data)
@@ -546,13 +534,6 @@ OSType PGOSTypeFromString(NSString *str)
 
 	return decodedObj;
 }
-#else
-- (id)PG_decodedObjectForKey:(NSString *)defaultName
-{
-	NSData *const data = [self dataForKey:defaultName];
-	return (data ? [NSUnarchiver unarchiveObjectWithData:data] : nil);
-}
-#endif
 
 - (void)PG_encodeObject:(id)value forKey:(NSString *)defaultName
 {

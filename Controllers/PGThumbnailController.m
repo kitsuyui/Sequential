@@ -297,7 +297,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 											  frameForContentRect:r
 															scale:(CGFloat)1.0f];
 	CGFloat const infoWindowHeight = NSHeight(cf);
-#if 1	//	2023/10/14 Info window is displayed at the top of thumbnail view
 	//	2023/10/14 when in "use entire screen" mode, the info window actually appears
 	//	below the menu bar (notch) area but why it does so is unknown: the frame rect
 	//	Y co-ord is actually correct and *should* make the Info window appear in the
@@ -305,11 +304,6 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 	NSRect const infoWindowFrame = NSMakeRect(NSMaxX(r) - _browser.columnWidth,
 												NSMaxY(r) - infoWindowHeight,	//	Y co-ords are bottom-upwards
 												_browser.columnWidth, infoWindowHeight);
-#else	//	info window is displayed at the bottom of thumbnail view
-	NSRect const infoWindowFrame = NSMakeRect(NSMaxX(r) - _browser.columnWidth,
-												NSMinY(r),	//	Y co-ords are bottom-upwards
-												_browser.columnWidth, infoWindowHeight);
-#endif
 //NSLog(@"infoWindowFrame = (%5.2f, %5.2f) [%5.2f x %5.2f]",
 //infoWindowFrame.origin.x, infoWindowFrame.origin.y, infoWindowFrame.size.width, infoWindowFrame.size.height);
 
@@ -336,15 +330,9 @@ NSString *const PGThumbnailControllerContentInsetDidChangeNotification = @"PGThu
 						   titleBarHeight:(CGFloat)titleBarHeight
 #endif
 {
-#if 1	//	2021/07/21 modernized
 	NSRect const newFrame = NSMakeRect(NSMinX(r), NSMinY(r),
 									   MIN(_browser.numberOfColumns, PGMaxVisibleColumns) * _browser.columnWidth,
 									   NSHeight(r));
-#else
-	NSRect const newFrame = NSMakeRect(NSMinX(r), NSMinY(r),
-		(MIN([_browser numberOfColumns], PGMaxVisibleColumns) * [_browser columnWidth]) * [_window userSpaceScaleFactor],
-									   NSHeight(r));
-#endif
 
 //NSLog(@"_updateWindowFrameWithContentRect:usingAnimator:titleBarHeight: equal-rects %u", NSEqualRects(newFrame, _window.frame));
 	if(!NSEqualRects(newFrame, _window.frame)) {
@@ -822,20 +810,7 @@ static NSArray<NSURL *> *PGFileURLsOfNodes(NSArray<PGNode *> *nodes, BOOL neares
 }
 - (NSColor *)thumbnailView:(PGThumbnailView *)sender labelColorForItem:(id)item
 {
-#if 1
 	return ((PGNode *)item).identifier.labelColor;
-#else
-	switch([[(PGNode *)item identifier] labelColor]) {
-		case PGLabelRed: return [NSColor redColor];
-		case PGLabelOrange: return [NSColor orangeColor];
-		case PGLabelYellow: return [NSColor yellowColor];
-		case PGLabelGreen: return [NSColor greenColor];
-		case PGLabelBlue: return [NSColor blueColor];
-		case PGLabelPurple: return [NSColor purpleColor];
-		case PGLabelGray: return [NSColor grayColor];
-		default: return nil;
-	}
-#endif
 }
 - (NSRect)thumbnailView:(PGThumbnailView *)sender highlightRectForItem:(id)item
 {
