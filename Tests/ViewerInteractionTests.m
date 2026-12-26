@@ -41,6 +41,28 @@ static void checkSelection(PGDisplayController *display, PGNode *page)
 		assert(((NSPDFImageRep *)view.rep).currentPage == page.identifier.index);
 }
 
+static void checkPageOrder(PGDocument *document)
+{
+	// Equal-sized pages exercise the filename tie-breaker as well as name sorting.
+	NSArray *ascending = @[@"画像001", @"画像01", @"画像1", @"画像2", @"画像10", @"画像11"];
+	NSArray *descending = ascending.reverseObjectEnumerator.allObjects;
+	PGContainerAdapter *root = (PGContainerAdapter *)document.node.resourceAdapter;
+	PGSortOrder const orders[] = { PGSortByName, PGSortByName | PGSortDescendingMask,
+		PGSortBySize, PGSortBySize | PGSortDescendingMask };
+	for(NSUInteger i = 0; i < sizeof(orders) / sizeof(orders[0]); ++i) {
+		document.sortOrder = orders[i];
+		NSArray *expected = (orders[i] & PGSortDescendingMask) ? descending : ascending;
+		NSMutableArray *actual = [NSMutableArray array];
+		for(PGNode *page in root.sortedChildren)
+			[actual addObject:page.identifier.displayName.stringByDeletingPathExtension];
+		if(![actual isEqualToArray:expected])
+			NSLog(@"Unexpected page order for %lu: %@, expected %@", (unsigned long)orders[i], actual, expected);
+		assert([actual isEqualToArray:expected]);
+	}
+	document.sortOrder = PGSortByName;
+	puts("Numeric page order and equal-size tie-breaks passed in both directions");
+}
+
 static void checkFolderProgress(PGDisplayController *display)
 {
 	// Each row gives the folder position and count for one page in document order.
@@ -75,6 +97,8 @@ int main(int argc, const char **argv)
 		document.showsThumbnails = NO;
 		BOOL const mixed = [url.lastPathComponent isEqualToString:@"mixed.cbz"];
 		if(mixed) document.sortOrder = PGSortByName;
+		if([url.lastPathComponent.stringByDeletingPathExtension isEqualToString:@"numbered"])
+			checkPageOrder(document);
 		PGDisplayController *display = [[PGDisplayController alloc] init];
 		assert(display.window && !display.window.visible && display.clipView);
 		document.displayController = display;

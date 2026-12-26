@@ -37,3 +37,12 @@ with zipfile.ZipFile(root / "mixed.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
     archive.write(pages / "4.bmp", "03.bmp")
     archive.writestr("04.txt", "Non-image between pages")
     archive.write(pages / "5.bmp", "05.bmp")
+
+# Keep insertion order distinct from both numeric and lexicographic order.
+numbered = root / "numbered"
+numbered.mkdir()
+with zipfile.ZipFile(root / "numbered.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
+    for i, suffix in enumerate(("10", "01", "2", "1", "11", "001"), 1):
+        page = numbered / f"画像{suffix}.bmp"
+        page.write_bytes((pages / f"{i}.bmp").read_bytes())
+        archive.write(page, page.name)
