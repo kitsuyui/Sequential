@@ -23,7 +23,6 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGFullscreenController.h"
-#import <Carbon/Carbon.h>
 
 // Views
 #import "PGFullscreenWindow.h"
@@ -40,14 +39,21 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 // Models
 #import "PGDocument.h"
 
+// Keep the Dock and menu bar accessible at the screen edges.
+static const NSApplicationPresentationOptions PGFullscreenPresentationOptions =
+	NSApplicationPresentationAutoHideDock | NSApplicationPresentationAutoHideMenuBar;
+
 @interface PGFullscreenController ()
 
 @property (nonatomic, assign) BOOL isExitingFullscreen;
 @property (nonatomic, strong) NSMutableArray *shieldWindows;
+@property (nonatomic) NSApplicationPresentationOptions savedPresentationOptions;
+@property (nonatomic) BOOL hasSavedPresentationOptions;
 
-- (void)_setMenuBarHidden:(BOOL)hidden delayed:(BOOL)delayed; // Delaying prevents the menu bar from messing up when the application unhides on Leopard.
+- (void)_updatePresentationOnMainScreen:(BOOL)mainScreen dimOtherScreens:(BOOL)dim;
+- (void)_setMenuBarHidden:(BOOL)hidden delayed:(BOOL)delayed;
 - (void)_hideMenuBar;
-- (void)_showMenuBar;
+- (void)_restorePresentationOptions;
 
 @end
 
@@ -68,15 +74,17 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)prepareToExitFullscreen
 {
 	_isExitingFullscreen = YES;
-	[self _setMenuBarHidden:NO delayed:NO]; // For some reason, this moves windows downward slightly (at least on 10.5.3), so make sure it happens before our new windows get put onscreen.
+	// Restore the usable screen area before positioning the document windows.
+	[self _setMenuBarHidden:NO delayed:NO];
 }
 
 - (void)displayScreenDidChange:(NSNotification *)aNotif
 {
 	NSScreen *const screen = [[PGPreferenceWindowController sharedPrefController] displayScreen];
 	[(PGFullscreenWindow *)self.window moveToScreen:screen];
-	if(!self.window.keyWindow) return;
-	[self _setMenuBarHidden:[NSScreen PG_mainScreen] == screen delayed:YES];
+	if(!self.window.keyWindow || _isExitingFullscreen) return;
+	[self _updatePresentationOnMainScreen:screen == [NSScreen PG_mainScreen]
+						  dimOtherScreens:[NSUserDefaults.standardUserDefaults boolForKey:PGDimOtherScreensKey]];
 }
 
 - (void)resizeToUseEntireScreen	//	2023/08/14 added
@@ -86,33 +94,36 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 //	MARK: - PGFullscreenController(Private)
 
+- (void)_updatePresentationOnMainScreen:(BOOL)mainScreen dimOtherScreens:(BOOL)dim
+{
+	// Setting presentationOptions can itself trigger a screen change. Apply
+	// the same policy on that notification as when the viewer gained focus.
+	[self _setMenuBarHidden:mainScreen || dim delayed:YES];
+}
 - (void)_setMenuBarHidden:(BOOL)hidden delayed:(BOOL)delayed
 {
+	// Coalesce focus changes between the viewer and its thumbnail panel.
 	[self PG_cancelPreviousPerformRequestsWithSelector:@selector(_hideMenuBar) object:nil];
-	[self PG_cancelPreviousPerformRequestsWithSelector:@selector(_showMenuBar) object:nil];
-	if(delayed) [self PG_performSelector:hidden ? @selector(_hideMenuBar) : @selector(_showMenuBar) withObject:nil fireDate:nil interval:0.0f options:kNilOptions];
+	[self PG_cancelPreviousPerformRequestsWithSelector:@selector(_restorePresentationOptions) object:nil];
+	if(delayed) [self PG_performSelector:hidden ? @selector(_hideMenuBar) : @selector(_restorePresentationOptions)
+							  withObject:nil fireDate:nil interval:0.0 options:0];
 	else if(hidden) [self _hideMenuBar];
-	else [self _showMenuBar];
+	else [self _restorePresentationOptions];
 }
 - (void)_hideMenuBar
 {
-	//	There is no NSApplication option to hide the menu bar using animation
-	//	while the Carbon version offers kUIOptionAnimateMenuBar. As a result,
-	//	the original Carbon version is still used.
-#ifndef __CARBON__
-	NSApp.presentationOptions = NSApplicationPresentationAutoHideDock |
-								NSApplicationPresentationAutoHideMenuBar;
-#else
-	SetSystemUIMode(kUIModeAllSuppressed, kUIOptionAnimateMenuBar);
-#endif
+	if(_isExitingFullscreen || _hasSavedPresentationOptions) return;
+	_savedPresentationOptions = NSApp.presentationOptions;
+	_hasSavedPresentationOptions = YES;
+	NSApp.presentationOptions = PGFullscreenPresentationOptions;
 }
-- (void)_showMenuBar
+- (void)_restorePresentationOptions
 {
-#ifndef __CARBON__
-	NSApp.presentationOptions = NSApplicationPresentationDefault;
-#else
-	SetSystemUIMode(kUIModeNormal, kUIOptionAnimateMenuBar);
-#endif
+	if(!_hasSavedPresentationOptions) return;
+	_hasSavedPresentationOptions = NO;
+	// Another window may have taken over presentation while we were losing focus.
+	if(NSApp.presentationOptions == PGFullscreenPresentationOptions)
+		NSApp.presentationOptions = _savedPresentationOptions;
 }
 
 //	MARK: - PGDisplayController
@@ -180,6 +191,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)dealloc
 {
 	[self PG_cancelPreviousPerformRequests];
+	[self _restorePresentationOptions];
 	[self PG_removeObserver];
 	[_shieldWindows makeObjectsPerformSelector:@selector(close)];
 }
@@ -198,10 +210,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 - (void)windowDidBecomeKey:(NSNotification *)aNotif
 {
-	BOOL const dim = [[NSUserDefaults standardUserDefaults] boolForKey:PGDimOtherScreensKey]; // We shouldn't need to observe this value because our fullscreen window isn't going to be key while the user is adjusting the setting in the prefs window.
+	if(_isExitingFullscreen) return;
+	BOOL const dim = [NSUserDefaults.standardUserDefaults boolForKey:PGDimOtherScreensKey];
 	NSScreen *const displayScreen = [[PGPreferenceWindowController sharedPrefController] displayScreen];
 
-	if(dim || [NSScreen PG_mainScreen] == displayScreen) [self _setMenuBarHidden:YES delayed:YES];
+	[self _updatePresentationOnMainScreen:displayScreen == [NSScreen PG_mainScreen] dimOtherScreens:dim];
 
 	if(!dim) return;
 	[_shieldWindows makeObjectsPerformSelector:@selector(close)];
