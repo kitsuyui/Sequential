@@ -1,10 +1,28 @@
 #import "PGDisplayController.h"
 #import "PGDocument.h"
 #import "PGNode.h"
+#import "PGResourceIdentifier.h"
 #import "PGResourceAdapter.h"
 #import "PGContainerAdapter.h"
 #import "image/PGImageView.h"
 #include <assert.h>
+
+static void createPDF(NSURL *url)
+{
+	// Reuse the folder fixture's dimensions so all viewer assertions apply.
+	assert(![NSFileManager.defaultManager fileExistsAtPath:url.path]);
+	CGRect bounds = CGRectMake(0, 0, 2048, 1024);
+	CGContextRef context = CGPDFContextCreateWithURL((__bridge CFURLRef)url, &bounds, NULL);
+	assert(context);
+	for(int i = 0; i < 6; ++i) {
+		CGPDFContextBeginPage(context, NULL);
+		CGContextSetRGBFillColor(context, 0.2, 0.6, i / 6.0, 1);
+		CGContextFillRect(context, bounds);
+		CGPDFContextEndPage(context);
+	}
+	CGPDFContextClose(context);
+	CGContextRelease(context);
+}
 
 static void checkSelection(PGDisplayController *display, PGNode *page)
 {
@@ -16,6 +34,10 @@ static void checkSelection(PGDisplayController *display, PGNode *page)
 		}
 	}
 	assert(display.activeNode == page && display.displayingImage);
+	// A PDF shares a single image representation between all of its pages.
+	PGImageView *view = (PGImageView *)display.clipView.documentView;
+	if([view.rep isKindOfClass:NSPDFImageRep.class])
+		assert(((NSPDFImageRep *)view.rep).currentPage == page.identifier.index);
 }
 
 int main(int argc, const char **argv)
@@ -24,6 +46,8 @@ int main(int argc, const char **argv)
 		assert(argc == 2);
 		[NSApplication sharedApplication];
 		NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:argv[1]]];
+		BOOL const pdf = [url.pathExtension isEqualToString:@"pdf"];
+		if(pdf) createPDF(url);
 		PGDocument *document = [[PGDocument alloc] initWithURL:url];
 		document.baseOrientation = PGUpright;
 		document.showsInfo = NO;
@@ -50,6 +74,7 @@ int main(int argc, const char **argv)
 		}
 		PGImageView *image = (PGImageView *)display.clipView.documentView;
 		assert([image isKindOfClass:PGImageView.class]);
+		if(pdf) assert([image.rep isKindOfClass:NSPDFImageRep.class]);
 		[display changeImageScaleFactor:@(-1)];
 		assert(NSEqualSizes(image.size, NSMakeSize(1024, 512)));
 		[display changeImageScaleFactor:@0];
@@ -62,7 +87,8 @@ int main(int argc, const char **argv)
 		assert(NSEqualSizes(image.originalSize, NSMakeSize(2048, 1024)));
 		assert(!display.window.visible);
 		document.displayController = nil;
-		puts("Window loading, reading direction, navigation, zoom and rotation passed");
+		printf("%s: window loading, reading direction, navigation, zoom and rotation passed\n",
+			url.lastPathComponent.UTF8String);
 	}
 	return 0;
 }
