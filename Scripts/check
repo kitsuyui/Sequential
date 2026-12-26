@@ -46,13 +46,21 @@ plutil -insert LSUIElement -bool YES "$bundle/Info.plist"
 ln -s "$app/Contents/Resources" "$bundle/Resources"
 objects="$build/Intermediates.noindex/Sequential.build/Release/Sequential.build/Objects-normal/$arch"
 grep -v '/main.o$' "$objects/Sequential.LinkFileList" > "$scratch/objects"
-xcrun clang Tests/PageLoadingTests.m -filelist "$scratch/objects" "${flags[@]}" \
-    -include Sequential_Prefix.pch -I Models -I Models/Node -I Models/DataProvider \
-    -I 'Other Sources' -I Controllers -I Views -I AppKitAdditions \
-    -framework AVKit -framework AVFoundation -framework CoreMedia -framework QuartzCore \
-    -framework UniformTypeIdentifiers -o "$bundle/MacOS/Sequential"
+compile_appkit_test() {
+    xcrun clang "$1" -filelist "$scratch/objects" "${flags[@]}" \
+        -include Sequential_Prefix.pch -I Models -I Models/Node -I Models/DataProvider \
+        -I 'Other Sources' -I Controllers -I Views -I Views/info -I AppKitAdditions \
+        -framework AVKit -framework AVFoundation -framework CoreMedia -framework QuartzCore \
+        -framework UniformTypeIdentifiers -o "$bundle/MacOS/$2"
+}
+compile_appkit_test Tests/PageLoadingTests.m Sequential
 "$bundle/MacOS/Sequential" "$scratch/pages"
 "$bundle/MacOS/Sequential" "$scratch/pages.cbz"
+
+# Render the real info view to a bitmap, including left-to-right and
+# right-to-left progress fill behavior without opening a window.
+compile_appkit_test Tests/InfoViewProgressTests.m InfoViewProgressTests
+"$bundle/MacOS/InfoViewProgressTests"
 
 if [[ ${1:-} == --benchmark ]]; then
     python3 -I Tests/benchmark-reader.py "$scratch/reader" "$scratch"

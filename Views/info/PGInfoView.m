@@ -135,6 +135,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	[self setNeedsDisplay:YES];
 	if(resize) [self PG_postNotificationName:PGBezelPanelFrameShouldChangeNotification];
 }
+- (void)setOriginCorner:(PGRectCorner)corner
+{
+	if(corner == _originCorner) return;
+	_originCorner = corner;
+	[self setNeedsDisplay:YES];
+}
 - (void)setIndex:(NSUInteger)anInt
 {
 	if(anInt == _index) return;
@@ -187,10 +193,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 	if(self.showsProgressBar) {
 		BOOL const canAlignToBackingStore = [self respondsToSelector:@selector(backingAlignedRect:options:)];	//	10.7+
-		CGFloat const origin = self.originCorner == PGMaxXMinYCorner ?
+		BOOL const rightToLeft = self.originCorner == PGMaxXMinYCorner;
+		CGFloat const origin = rightToLeft ?
 								NSMaxX(b) - 1.0f - PGProgressBarBorder : PGProgressBarBorder;
-		NSRect progressBarRect = NSMakeRect(
-			self.originCorner == PGMinXMinYCorner ? 0.5f + origin : 0.5f + origin - PGProgressBarWidth,
+		NSRect const progressBarRect = NSMakeRect(
+			0.5f + origin - (rightToLeft ? PGProgressBarWidth : 0.0f),
 			0.5f + PGProgressBarBorder, PGProgressBarWidth, PGProgressBarHeight);
 
 		//	if possible, draw the outline in a backing store aligned rectangle;
@@ -214,23 +221,20 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 								(_currentFolderCount - 1);
 #endif
 			if(w > 0) {
-				progressBarRect.size.width = w;
-				#define PGProgressBarDiameter	(2 * PGProgressBarRadius)
-				BOOL const needsClipping = w < PGProgressBarDiameter;
+				// Keep the leading edge at the current page. For short fills,
+				// extend the rounded end past the starting edge and clip it to the outline.
+				NSRect fillRect = progressBarRect;
+				BOOL const needsClipping = w < PGProgressBarHeight;
+				fillRect.size.width = MAX(w, PGProgressBarHeight);
+				if(rightToLeft) fillRect.origin.x = NSMaxX(progressBarRect) - w;
+				else if(needsClipping) fillRect.origin.x += w - PGProgressBarHeight;
 				if(needsClipping) {
-					progressBarRect.origin.x += w - PGProgressBarDiameter;
-					progressBarRect.size.width = PGProgressBarDiameter;
-
-					//	need to clip otherwise the folder-progress bar is drawn outside the outline's region
 					[NSGraphicsContext saveGraphicsState];
 					[progressBarOutline setClip];
 				}
 
-				//	using a backing aligned rect causes the progress to look jerky as several indexes
-				//	end up drawing to the same rectangle whereas a rect with a fractional width
-				//	appears to progress smoothly, so use progressBarRect unaligned (as it is)
-				NSBezierPath *const folderProgress = [NSBezierPath PG_bezierPathWithRoundRect:progressBarRect
-																				 cornerRadius:PGProgressBarRadius];
+				// Preserve fractional widths for smooth movement between pages.
+				NSBezierPath *const fill = [NSBezierPath PG_bezierPathWithRoundRect:fillRect cornerRadius:PGProgressBarRadius];
 #if 0	//	debugging only:
 				if(needsClipping) {
 				/*	this does not work because system colors are dynamic
@@ -246,7 +250,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 				} else
 #endif
 					[[NSColor selectedContentBackgroundColor] set];
-				[folderProgress fill];
+				[fill fill];
 
 				if(needsClipping)
 					[NSGraphicsContext restoreGraphicsState];
@@ -280,8 +284,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 			CGFloat x = round(((CGFloat)MIN(curValue, maxValue) / maxValue) * (PGProgressBarWidth - PGProgressBarHeight) +
 								PGProgressBarHeight / 2.0f);
 	#endif
-			if(self.originCorner == PGMaxXMinYCorner) x = -x + origin;
-			else x = x + origin;
+			x = origin + (rightToLeft ? -x : x);
 
 			{
 	#if 1
