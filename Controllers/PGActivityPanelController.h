@@ -26,16 +26,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 @interface PGActivityPanelController :
 	PGFloatingPanelController <NSOutlineViewDataSource, NSOutlineViewDelegate, PGFloatingPanelProtocol>
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet NSOutlineView *activityOutline;
-	IBOutlet NSTableColumn *identifierColumn;
-	IBOutlet NSTableColumn *progressColumn;
-	IBOutlet NSButton      *cancelButton;
-	         NSTimer      *_updateTimer;
-}
-#endif
 
 - (IBAction)cancelLoad:(id)sender;
 

@@ -60,8 +60,6 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 	return NSMakePoint(CLAMP(NSMinX(aRect), aPoint.x, NSMaxX(aRect)), CLAMP(NSMinY(aRect), aPoint.y, NSMaxY(aRect)));
 }
 
-#if __has_feature(objc_arc)
-
 @interface PGClipView()
 
 @property (nonatomic, assign) BOOL backgroundIsComplex;
@@ -84,20 +82,6 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 
 @end
 
-#else
-
-@interface PGClipView(Private)
-
-- (BOOL)_setPosition:(NSPoint)aPoint scrollEnclosingClipViews:(BOOL)scroll markForRedisplay:(BOOL)redisplay;
-- (BOOL)_scrollTo:(NSPoint)aPoint;
-- (void)_scrollOneFrame;
-- (void)_beginPreliminaryDrag:(NSValue *)val;
-- (void)_delayedEndGesture;
-
-@end
-
-#endif
-
 //	MARK: -
 @implementation PGClipView
 
@@ -112,31 +96,14 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
     }
 }
 
-#if __has_feature(objc_arc)
 @synthesize documentView;	//	IBOutlet
 @synthesize acceptsFirstResponder = _acceptsFirstResponder;
-#else
-@synthesize documentView;	//	IBOutlet
-@synthesize acceptsFirstResponder = _acceptsFirstResponder;
-@synthesize delegate;
-//@synthesize documentFrame = _documentFrame;
-//@synthesize boundsInset = _boundsInset;
-//@synthesize backgroundColor = _backgroundColor;
-//@synthesize showsBorder = _showsBorder;
-//@synthesize cursor = _cursor;
-//@synthesize allowsAnimation = _allowsAnimation;
-#endif
 - (void)setDocumentView:(NSView *)aView
 {
 	if(aView == documentView) return;
 	[documentView PG_removeObserver:self name:NSViewFrameDidChangeNotification];
 	[documentView removeFromSuperview];
-#if __has_feature(objc_arc)
 	documentView = aView;
-#else
-	[documentView release];
-	documentView = [aView retain];
-#endif
 	if(!documentView) return;
 	[self addSubview:documentView];
 	[documentView PG_addObserver:self selector:@selector(viewFrameDidChange:) name:NSViewFrameDidChangeNotification];
@@ -158,9 +125,6 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 - (void)setBackgroundColor:(NSColor *)aColor
 {
 	if(PGEqualObjects(aColor, _backgroundColor)) return;
-#if !__has_feature(objc_arc)
-	[_backgroundColor release];
-#endif
 	_backgroundColor = [aColor copy];
 	_backgroundIsComplex = !_backgroundColor ||
 	//	PGEqualObjects([_backgroundColor colorSpaceName], NSPatternColorSpace);
@@ -181,12 +145,7 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 - (void)setCursor:(NSCursor *)cursor
 {
 	if(cursor == _cursor) return;
-#if __has_feature(objc_arc)
 	_cursor = cursor;
-#else
-	[_cursor release];
-	_cursor = [cursor retain];
-#endif
 	[self.window invalidateCursorRectsForView:self];
 }
 - (BOOL)isScrolling
@@ -248,15 +207,11 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 	_animationProgress = 0.0f;
 	if(!_animationTimer) {
 		self.scrolling = YES;
-#if __has_feature(objc_arc)
 		_animationTimer = [self PG_performSelector:@selector(_scrollOneFrame)
 										withObject:nil
 										  fireDate:nil
 										  interval:PGAnimationFramerate
 										   options:PGRepeatOnInterval];
-#else
-		_animationTimer = [[self PG_performSelector:@selector(_scrollOneFrame) withObject:nil fireDate:nil interval:PGAnimationFramerate options:PGRepeatOnInterval] retain];
-#endif
 	}
 	return YES;
 }
@@ -298,9 +253,6 @@ static inline NSPoint PGPointInRect(NSPoint aPoint, NSRect aRect)
 {
 	if(!_animationTimer) return;
 	[_animationTimer invalidate];
-#if !__has_feature(objc_arc)
-	[_animationTimer release];
-#endif
 	_animationTimer = nil;
 	_animationProgress = 0.0f;
 	_lastAnimationTime = 0.0f;
@@ -971,12 +923,6 @@ PerformMenuItemActionWithMatchingKeyEquivalent(NSEvent *event, NSMenu *menu) {
 {
 	[self PG_removeObserver];
 	[self stopAnimatedScrolling];
-#if !__has_feature(objc_arc)
-	[documentView release];
-	[_backgroundColor release];
-	[_cursor release];
-	[super dealloc];
-#endif
 }
 
 @end

@@ -42,16 +42,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 static NSString *const PGMainWindowFrameKey = @"PGMainWindowFrame";
 
-#if __has_feature(objc_arc)
-
 @interface PGWindowController ()
 
 @property (nonatomic, assign) BOOL shouldZoomOnNextImageLoad;
 @property (nonatomic, assign) BOOL shouldSaveFrame;
 
 @end
-
-#endif
 
 //	MARK: -
 @implementation PGWindowController

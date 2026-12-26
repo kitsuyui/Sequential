@@ -32,8 +32,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 NSString *const PGBezelPanelFrameShouldChangeNotification = @"PGBezelPanelFrameShouldChange";
 NSString *const PGBezelPanelFrameDidChangeNotification    = @"PGBezelPanelFrameDidChange";
 
-#if __has_feature(objc_arc)
-
 @interface PGBezelPanel ()
 
 @property (nonatomic, assign) BOOL canBecomeKey;
@@ -41,16 +39,6 @@ NSString *const PGBezelPanelFrameDidChangeNotification    = @"PGBezelPanelFrameD
 - (void)_updateFrameWithWindow:(NSWindow *)aWindow display:(BOOL)flag;
 
 @end
-
-#else
-
-@interface PGBezelPanel(Private)
-
-- (void)_updateFrameWithWindow:(NSWindow *)aWindow display:(BOOL)flag;
-
-@end
-
-#endif
 
 //	MARK: -
 @implementation PGBezelPanel
@@ -95,33 +83,10 @@ NSString *const PGBezelPanelFrameDidChangeNotification    = @"PGBezelPanelFrameD
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (BOOL)acceptsEvents
-{
-	return _acceptsEvents;
-}
-- (void)setAcceptsEvents:(BOOL)flag
-{
-	_acceptsEvents = flag;
-}
-#endif
 - (void)setCanBecomeKey:(BOOL)flag
 {
 	_canBecomeKey = flag;
 }
-
-//	MARK: -
-
-#if !__has_feature(objc_arc)
-- (PGInset)frameInset
-{
-	return _frameInset;
-}
-- (void)setFrameInset:(PGInset)inset
-{
-	_frameInset = inset;
-}
-#endif
 
 //	MARK: -
 
@@ -214,9 +179,6 @@ NSString *const PGBezelPanelFrameDidChangeNotification    = @"PGBezelPanelFrameD
 - (void)dealloc
 {
 	[self PG_removeObserver];
-#if !__has_feature(objc_arc)
-	[super dealloc];
-#endif
 }
 
 @end
@@ -225,11 +187,7 @@ NSString *const PGBezelPanelFrameDidChangeNotification    = @"PGBezelPanelFrameD
 
 + (id)PG_bezelPanel
 {
-#if __has_feature(objc_arc)
 	return [[PGBezelPanel alloc] initWithContentView:[[self alloc] initWithFrame:NSZeroRect]];
-#else
-	return [[[PGBezelPanel alloc] initWithContentView:[[[self alloc] initWithFrame:NSZeroRect] autorelease]] autorelease];
-#endif
 }
 
 @end

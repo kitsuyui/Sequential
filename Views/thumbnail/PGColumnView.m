@@ -31,16 +31,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 // Other Sources
 #import "PGGeometry.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGColumnView ()
 @property (nonatomic, strong) PGClipView *clipView;
 @property (nonatomic, strong) NSView *view;
 @property (nonatomic, strong) NSMutableArray<__kindof NSView *> *clipViews;
 @property (nonatomic, strong) NSMutableArray *views;
 @end
-
-#endif
 
 //	MARK: -
 @implementation PGColumnView
@@ -76,11 +72,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	NSParameterAssert(aView);
 	NSParameterAssert([_views indexOfObjectIdenticalTo:aView] == NSNotFound);
-#if __has_feature(objc_arc)
 	PGClipView *const clip = [PGClipView new];
-#else
-	PGClipView *const clip = [[[PGClipView alloc] init] autorelease];
-#endif
 	[_clipViews insertObject:clip atIndex:index];
 	[_views insertObject:aView atIndex:index];
 	[_view addSubview:clip];
@@ -164,16 +156,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return [self initWithFrame:NSZeroRect];
 }
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-	[_clipView release];
-	[_view release];
-	[_clipViews release];
-	[_views release];
-	[super dealloc];
-}
-#endif
 
 //	MARK: - <PGClipViewDelegate>
 

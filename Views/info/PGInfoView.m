@@ -53,14 +53,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 - (NSAttributedString *)attributedStringValue
 {
-#if __has_feature(objc_arc)
 	NSMutableParagraphStyle *const style = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
-#else
-	NSMutableParagraphStyle *const style = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
-#endif
 	style.alignment = NSTextAlignmentCenter;
 	style.lineBreakMode = NSLineBreakByTruncatingMiddle;
-#if __has_feature(objc_arc)
 	NSDictionary *const attributes = @{
 		NSFontAttributeName: [NSFont labelFontOfSize:0.0f],
 		NSForegroundColorAttributeName: NSColor.whiteColor,
@@ -82,32 +77,16 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		[string appendAttributedString:[[NSAttributedString alloc] initWithString:ready ? @"\u25CF" : @"\u25CB" attributes:dotAttributes]];
 	}
 	return string;
-#else
-	return [[[NSAttributedString alloc] initWithString:self.stringValue attributes:@{
-		NSFontAttributeName: [NSFont labelFontOfSize:0.0f],
-		NSForegroundColorAttributeName: NSColor.whiteColor,
-		NSParagraphStyleAttributeName: style,
-	}] autorelease];
-#endif
 }
-#if __has_feature(objc_arc)
 @synthesize stringValue = _stringValue;
-#endif
 - (NSString *)stringValue
 {
-#if __has_feature(objc_arc)
 	return _stringValue ? _stringValue : [NSString string];
-#else
-	return _stringValue ? [[_stringValue retain] autorelease] : @"";
-#endif
 }
 - (void)setStringValue:(NSString *)aString
 {
 	NSString *const string = aString ? aString : @"";
 	if(string == _stringValue) return;
-#if !__has_feature(objc_arc)
-	[_stringValue release];
-#endif
 	_stringValue = [string copy];
 	[self setNeedsDisplay:YES];
 	[self PG_postNotificationName:PGBezelPanelFrameShouldChangeNotification];
@@ -264,16 +243,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 														NSWidth(b) - PGTotalPaddingSize - PGTextTotalHorzPadding - progressBarWidth,
 														NSHeight(b) - PGTextTotalVertPadding)];
 }
-
-//	MARK: - NSObject
-
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-	[_stringValue release];
-	[super dealloc];
-}
-#endif
 
 //	MARK: - <PGBezelPanelContentView>
 

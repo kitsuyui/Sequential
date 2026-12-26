@@ -32,18 +32,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGDocumentWindow.h"
 #import "PGClipView.h"
 
-#if !__has_feature(objc_arc)
-@class PGImageView;
-@class PGBezelPanel;
-@class PGLoadingGraphic;
-@class PGFindView;
-@class PGFindlessTextView;
-
-// Controllers
-@class PGThumbnailController;
-@class PGFullSizeContentController;
-#endif
-
 // Other Sources
 #import "PGGeometryTypes.h"
 
@@ -53,47 +41,6 @@ extern NSString *const PGDisplayControllerTimerDidChangeNotification;
 
 @interface PGDisplayController : NSWindowController <NSWindowDelegate,
 	PGClipViewDelegate, PGDocumentWindowDelegate>
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet PGClipView *clipView;
-	IBOutlet PGFindView *findView;
-	IBOutlet NSSearchField *searchField;
-	IBOutlet PGFindView *goToPageView;
-	IBOutlet NSTextField *pageNumberField;
-	IBOutlet NSView *errorView;
-	IBOutlet NSTextField *errorLabel;
-	IBOutlet NSTextField *errorMessage;
-	IBOutlet NSButton *reloadButton;
-	IBOutlet NSView *passwordView;
-	IBOutlet NSTextField *passwordLabel;
-	IBOutlet NSTextField *passwordField;
-
-	PGDocument *_activeDocument;
-	PGNode *_activeNode;
-	PGImageView *_imageView;
-	PGPageLocation _initialLocation;
-	BOOL _reading;
-	NSUInteger _displayImageIndex;
-
-	PGBezelPanel *_graphicPanel;
-	PGLoadingGraphic *_loadingGraphic;
-	PGBezelPanel *_infoPanel;
-
-	PGThumbnailController *_thumbnailController;
-
-	PGBezelPanel *_findPanel;
-	PGFindlessTextView *_findFieldEditor;
-
-	NSDate *_nextTimerFireDate;
-	NSTimer *_timer;
-
-	PGFullSizeContentController *_fullSizeContentController;
-
-	NSRect _windowFrameForNonFullScreenMode;
-	BOOL _isInFullSizeContentModeForNonFullScreenMode;
-}
-#endif
 
 + (NSArray *)pasteboardTypes;
 
@@ -157,7 +104,6 @@ extern NSString *const PGDisplayControllerTimerDidChangeNotification;
 - (IBAction)reload:(id)sender;
 - (IBAction)decrypt:(id)sender;
 
-#if __has_feature(objc_arc)
 @property (readonly) PGDocument *activeDocument;
 @property (readonly) PGNode *activeNode;
 @property (readonly) NSWindow *windowForSheet;
@@ -176,26 +122,6 @@ extern NSString *const PGDisplayControllerTimerDidChangeNotification;
 @property (nonatomic, assign) BOOL timerRunning;
 @property (nonatomic, assign, getter=isInFullSizeContentModeForNonFullScreenMode)
 					BOOL inFullSizeContentModeForNonFullScreenMode;
-#else
-@property(readonly) PGDocument *activeDocument;
-@property(readonly) PGNode *activeNode;
-@property(readonly) NSWindow *windowForSheet;
-@property(copy, nonatomic) NSSet *selectedNodes;	//	2023/10/02 was readonly
-@property(readonly) PGNode *selectedNode;
-@property(readonly) PGClipView *clipView;
-@property(readonly) PGPageLocation initialLocation;
-@property(readonly, getter = isReading) BOOL reading;
-@property(readonly, getter = isDisplayingImage) BOOL displayingImage;
-@property(readonly) BOOL canShowInfo;
-@property(readonly) BOOL shouldShowInfo;
-@property(readonly) BOOL loadingIndicatorShown;
-@property(assign) BOOL findPanelShown;
-@property(assign) BOOL goToPagePanelShown;
-@property(readonly) NSDate *nextTimerFireDate;
-@property(assign) BOOL timerRunning;
-@property(assign, getter = isInFullSizeContentModeForNonFullScreenMode)
-					BOOL inFullSizeContentModeForNonFullScreenMode;
-#endif
 
 - (BOOL)setActiveDocument:(PGDocument *)document closeIfAppropriate:(BOOL)flag; // Returns YES if the window was closed.
 - (void)activateDocument:(PGDocument *)document;

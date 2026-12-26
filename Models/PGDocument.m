@@ -60,8 +60,6 @@ NSString *const PGDocumentUpdateRecursivelyKey = @"PGDocumentUpdateRecursively";
 //#define PGDocumentMaxCachedNodes 3	//	too small (machines now have 8GB+ of RAM)
 #define PGDocumentMaxCachedNodes 128	//	2023/10/21 this should not be a hardcoded number; it should use a heuristic based on the app's resource useage
 
-#if __has_feature(objc_arc)
-
 @interface PGDocument () <NSMenuDelegate>	//	2026/12/16 NSMenuDelegate added: builds the Page menu when it opens
 
 @property (nonatomic, strong) PGSubscription *subscription;
@@ -96,38 +94,18 @@ NSString *const PGDocumentUpdateRecursivelyKey = @"PGDocumentUpdateRecursively";
 
 @end
 
-#else
-
-@interface PGDocument(Private)
-
-- (PGNode *)_initialNode;
-- (void)_setInitialIdentifier:(PGResourceIdentifier *)ident;
-- (void)_closeWithFileSystemObjectDeleted:(BOOL)deleted;
-
-@end
-
-#endif
-
 //	MARK: -
 @implementation PGDocument
 
 - (instancetype)initWithIdentifier:(PGDisplayableIdentifier *)ident
 {
 	if((self = [self init])) {
-#if __has_feature(objc_arc)
 		_rootIdentifier = ident;
-#else
-		_rootIdentifier = [ident retain];
-#endif
 		_folderMaxDepth = [[NSUserDefaults standardUserDefaults] integerForKey:PGMaxDepthKey];	//	2026/10/28 added
 		_node = [[PGNode alloc] initWithParent:self identifier:ident];
 		_node.dataProvider = [PGDataProvider providerWithResourceIdentifier:ident];
 		[_rootIdentifier PG_addObserver:self selector:@selector(identifierIconDidChange:) name:PGDisplayableIdentifierIconDidChangeNotification];
-#if __has_feature(objc_arc)
 		_subscription = [_rootIdentifier subscriptionWithDescendents:YES];
-#else
-		_subscription = [[_rootIdentifier subscriptionWithDescendents:YES] retain];
-#endif
 		[_subscription PG_addObserver:self selector:@selector(subscriptionEventDidOccur:) name:PGSubscriptionEventDidOccurNotification];
 		[self noteSortedChildrenDidChange];
 	}
@@ -147,23 +125,12 @@ NSString *const PGDocumentUpdateRecursivelyKey = @"PGDocumentUpdateRecursively";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (PGDisplayController *)displayController
-{
-	return [[_displayController retain] autorelease];
-}
-#endif
 - (void)setDisplayController:(PGDisplayController *)controller
 {
 	if(controller == _displayController) return;
 	if(_displayController.activeDocument == self)
 		[_displayController setActiveDocument:nil closeIfAppropriate:YES];
-#if __has_feature(objc_arc)
 	_displayController = controller;
-#else
-	[_displayController release];
-	_displayController = [controller retain];
-#endif
 	[_displayController setActiveDocument:self closeIfAppropriate:NO];
 	[_displayController synchronizeWindowTitleWithDocumentName];
 	//	2026/12/08 the subfolders and archives are loaded in the background
@@ -194,52 +161,26 @@ NSString *const PGDocumentUpdateRecursivelyKey = @"PGDocumentUpdateRecursively";
 - (void)getStoredNode:(out PGNode **)outNode imageView:(out PGImageView **)outImageView offset:(out NSSize *)outOffset query:(out NSString **)outQuery
 {
 	if(_storedNode) {
-#if __has_feature(objc_arc)
 		*outNode = _storedNode;
-#else
-		*outNode = [_storedNode autorelease];
-#endif
 		_storedNode = nil;
 
-#if __has_feature(objc_arc)
 		*outImageView = _storedImageView;
-#else
-		*outImageView = [_storedImageView autorelease];
-#endif
 		_storedImageView = nil;
 
 		*outOffset = _storedOffset;
-#if __has_feature(objc_arc)
 		*outQuery = _storedQuery;
-#else
-		*outQuery = [_storedQuery autorelease];
-#endif
 		_storedQuery = nil;
 	} else {
 		*outNode = self._initialNode;
-#if __has_feature(objc_arc)
 		*outImageView = [PGImageView new];
-#else
-		*outImageView = [[[PGImageView alloc] init] autorelease];
-#endif
 		*outQuery = @"";
 	}
 }
 - (void)storeNode:(PGNode *)node imageView:(PGImageView *)imageView offset:(NSSize)offset query:(NSString *)query
 {
-#if __has_feature(objc_arc)
 	_storedNode = node;
 	_storedImageView = imageView;
-#else
-	[_storedNode autorelease];
-	_storedNode = [node retain];
-	[_storedImageView autorelease];
-	_storedImageView = [imageView retain];
-#endif
 	_storedOffset = offset;
-#if !__has_feature(objc_arc)
-	[_storedQuery autorelease];
-#endif
 	_storedQuery = [query copy];
 }
 
@@ -644,12 +585,7 @@ static void PGShuffle(NSMutableArray *array, NSUInteger start)
 	PGNode *newStoredNode = [_storedNode.resourceAdapter sortedViewableNodeNext:YES afterRemovalOfChildren:anArray fromNode:node];
 	if(!newStoredNode) newStoredNode = [_storedNode.resourceAdapter sortedViewableNodeNext:NO afterRemovalOfChildren:anArray fromNode:node];
 	if(_storedNode != newStoredNode) {
-#if __has_feature(objc_arc)
 		_storedNode = newStoredNode;
-#else
-		[_storedNode release];
-		_storedNode = [newStoredNode retain];
-#endif
 		_storedOffset = PGRectEdgeMaskToSizeWithMagnitude(PGReadingDirectionAndLocationToRectEdgeMask(self.readingDirection, PGHomeLocation), CGFLOAT_MAX);
 	}
 	[self PG_postNotificationName:PGDocumentWillRemoveNodesNotification userInfo:@{PGDocumentNodeKey: node, PGDocumentRemovedChildrenKey: anArray}];
@@ -751,12 +687,7 @@ static void PGShuffle(NSMutableArray *array, NSUInteger start)
 {
 	if(ident == _initialIdentifier) return;
 	NSAssert([ident isKindOfClass:PGDisplayableIdentifier.class], @"");
-#if __has_feature(objc_arc)
 	_initialIdentifier = (PGDisplayableIdentifier *)ident;
-#else
-	[_initialIdentifier release];
-	_initialIdentifier = (PGDisplayableIdentifier *)[ident retain];
-#endif
 }
 - (void)_closeWithFileSystemObjectDeleted:(BOOL)deleted
 {	//	2023/10/31
@@ -917,32 +848,13 @@ static NSUInteger const PGPageMenuPagesAround = 15;
 	[_operationQueue cancelAllOperations];
 	[_activity invalidate];
 
-#if !__has_feature(objc_arc)
-	[_rootIdentifier release];
-	[_node release];
-	[_subscription release];
-	[_cachedNodes release];
-	[_operationQueue release];
-	[_storedNode release];
-	[_storedImageView release];
-	[_storedQuery release];
-	[_initialIdentifier release];
-	[_displayController release];
-	[_pageMenu release];
-	[_activity release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - <PGActivityOwner>
 
 - (PGActivity *)activity
 {
-#if __has_feature(objc_arc)
 	return _activity;
-#else
-	return [[_activity retain] autorelease];
-#endif
 }
 - (NSString *)descriptionForActivity:(PGActivity *)activity
 {

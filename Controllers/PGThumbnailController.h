@@ -39,36 +39,14 @@ extern NSString *const PGThumbnailControllerContentInsetDidChangeNotification;
 
 @interface PGThumbnailController : NSObject <NSWindowDelegate,
 	PGThumbnailBrowserDataSource, PGThumbnailBrowserDelegate, PGThumbnailViewDataSource>
-#if !__has_feature(objc_arc)
-{
-	@private
-	PGBezelPanel *_window;			//	retains; owns the reference
-	PGThumbnailBrowser *_browser;	//	references; does not own the reference
-
-	PGDisplayController *_displayController;	//	references; does not own the reference; backs the displayController @property
-	PGDocument *_document;			//	references; does not own the reference; backs the document @property
-
-	BOOL _selfRetained;
-
-	PGBezelPanel *_infoWindow;		//	retains; owns the reference; 2023/10/02 added
-	NSView *_infoView;	//	references; does not own the reference; 2023/10/02 added [PGThumbnailInfoView]
-}
-#endif
 
 + (BOOL)canShowThumbnailsForDocument:(PGDocument *)aDoc;
 + (BOOL)shouldShowThumbnailsForDocument:(PGDocument *)aDoc;
 
-#if __has_feature(objc_arc)
 @property (nonatomic, weak) PGDisplayController *displayController;
 @property (nonatomic, weak) PGDocument *document;
 @property (readonly) PGInset contentInset;
 @property (nonatomic, copy) NSSet *selectedNodes;	//	2023/10/02 was readonly
-#else
-@property(assign, nonatomic) PGDisplayController *displayController;
-@property(assign, nonatomic) PGDocument *document;
-@property(readonly) PGInset contentInset;
-@property(copy, nonatomic) NSSet *selectedNodes;	//	2023/10/02 was readonly
-#endif
 
 - (void)selectAll;
 - (void)display;

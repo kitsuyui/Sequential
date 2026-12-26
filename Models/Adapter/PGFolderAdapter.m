@@ -107,11 +107,7 @@ PGFolderScanKeys(void)
 	BOOL const b = [URL getResourceValue:&value forKey:NSURLFileResourceTypeKey error:&error];
 	if(!b || error || ![value isEqual:NSURLFileResourceTypeDirectory])
 		return nil;
-#if __has_feature(objc_arc)
 	return [[PGDiskFolderDataProvider alloc] initWithResourceIdentifier:ident displayableName:name];
-#else
-	return [[[PGDiskFolderDataProvider alloc] initWithResourceIdentifier:ident displayableName:name] autorelease];
-#endif
 }
 
 //	MARK: - PGFolderAdapter
@@ -125,7 +121,6 @@ IsPackage(NSURL* URL) {
 	return b ? ![value isEqual:@NO] : YES;
 //	return [URL getResourceValue:&value forKey:NSURLIsPackageKey error:&error] && ![value isEqual:@NO];
 }
-
 
 //	MARK: - 2026/12/08 added: folders are scanned without making the nodes, so
 //	that it can be done on a background queue; the nodes are then made from the
@@ -173,7 +168,6 @@ PGScanFolder(NSURL *URL, BOOL makeBookmarks, BOOL (^progress)(NSURL *entryURL))
 	}
 	return entries;
 }
-
 
 - (NSURL *)_folderURL
 {

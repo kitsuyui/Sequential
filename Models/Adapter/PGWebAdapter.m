@@ -30,12 +30,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGDataProvider.h"
 
 @interface PGWebDataProvider : PGDataProvider
-#if !__has_feature(objc_arc)
-{
-	@private
-	PGResourceIdentifier *_identifier;
-}
-#endif
 
 - (instancetype)initWithResourceIdentifier:(PGResourceIdentifier *)identifier NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
@@ -68,11 +62,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @end
 
 //	MARK: -
-#if __has_feature(objc_arc)
 @interface PGWebDataProvider ()
 @property (nonatomic, strong) PGResourceIdentifier *identifierWDP;
 @end
-#endif
 
 //	MARK: -
 @implementation PGWebDataProvider
@@ -80,22 +72,14 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (instancetype)initWithResourceIdentifier:(PGResourceIdentifier *)identifier
 {
 	if((self = [super init])) {
-#if __has_feature(objc_arc)
 		_identifierWDP = identifier;
-#else
-		_identifier = [identifier retain];
-#endif
 	}
 	return self;
 }
 
-#if __has_feature(objc_arc)
 - (PGResourceIdentifier *)identifier {
 	return _identifierWDP;
 }
-#else
-@synthesize identifier = _identifier;
-#endif
 
 //	MARK: - PGDataProvider(PGResourceAdapterLoading)
 
@@ -103,15 +87,5 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {
 	return @[[PGWebAdapter class]];
 }
-
-//	MARK: - NSObject
-
-#if !__has_feature(objc_arc)
-- (void)dealloc
-{
-	[_identifier release];
-	[super dealloc];
-}
-#endif
 
 @end

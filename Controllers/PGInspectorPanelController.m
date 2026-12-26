@@ -45,8 +45,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (NSDictionary *)PG_flattenedDictionary;
 @end
 
-#if __has_feature(objc_arc)
-
 @interface PGInspectorPanelController ()
 
 @property (nonatomic, weak) IBOutlet NSTableView *propertiesTable;
@@ -63,56 +61,28 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 @end
 
-#else
-
-@interface PGInspectorPanelController(Private)
-- (void)_updateColumnWidths;
-- (NSDictionary *)_humanReadablePropertiesWithDictionary:(NSDictionary *)dict;
-- (NSString *)_stringWithDateTime:(NSString *)dateTime subsecTime:(NSString *)subsecTime;
-@end
-
-#endif
-
 //	MARK: -
 @implementation PGInspectorPanelController
 
 - (IBAction)changeSearch:(id)sender
 {
 	NSMutableDictionary *const matchingProperties = [NSMutableDictionary dictionary];
-#if __has_feature(objc_arc)
 	NSArray *const terms = [_searchField.stringValue PG_searchTerms];
-#else
-	NSArray *const terms = [[searchField stringValue] PG_searchTerms];
-#endif
 	for(NSString *const label in _properties) {
 		NSString *const value = _properties[label];
 		if([label PG_matchesSearchTerms:terms] || [value.description PG_matchesSearchTerms:terms]) {
 			matchingProperties[label] = value;
 		}
 	}
-#if !__has_feature(objc_arc)
-	[_matchingProperties release];
-#endif
 	_matchingProperties = [matchingProperties copy];
-#if !__has_feature(objc_arc)
-	[_matchingLabels release];
-#endif
 	_matchingLabels = [[matchingProperties.allKeys sortedArrayUsingSelector:@selector(compare:)] copy];
-#if __has_feature(objc_arc)
 	[_propertiesTable reloadData];
-#else
-	[propertiesTable reloadData];
-#endif
 	[self _updateColumnWidths];
 }
 - (IBAction)copy:(id)sender
 {
 	NSMutableString *const string = [NSMutableString string];
-#if __has_feature(objc_arc)
 	NSIndexSet *const indexes = _propertiesTable.selectedRowIndexes;
-#else
-	NSIndexSet *const indexes = [propertiesTable selectedRowIndexes];
-#endif
 	NSUInteger i = indexes.firstIndex;
 	for(; NSNotFound != i; i = [indexes indexGreaterThanIndex:i]) {
 		NSString *const label = _matchingLabels[i];
@@ -126,14 +96,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)displayControllerActiveNodeWasRead:(NSNotification *)aNotif
 {
 	NSDictionary *d = self.displayController.activeNode.resourceAdapter.imageProperties;
-#if __has_feature(objc_arc)
 	_properties = [self _humanReadablePropertiesWithDictionary:d];
-#else
-	[_properties release];
-	//	no need to -copy because the object stored in _properties is not shared
-//	_properties = [[self _humanReadablePropertiesWithDictionary:d] copy];
-	_properties = [[self _humanReadablePropertiesWithDictionary:d] retain];
-#endif
 
 	[self changeSearch:nil];
 }
@@ -147,7 +110,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 - (NSDictionary *)_humanReadablePropertiesWithDictionary:(NSDictionary *)dict
 {
-#if __has_feature(objc_arc)
 	NSDictionary *const keyLabels = @{
 		(NSString *)kCGImagePropertyFileSize: @"File Size (bytes)",	//	2022/10/15 added
 	//	(NSString *)kCGImagePropertyPixelHeight: @"Pixel Height",	[special case]
@@ -160,22 +122,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 	//	(NSString *)kCGImagePropertyHasAlpha: @"Alpha Channel Present",
 		(NSString *)kCGImagePropertyColorModel: @"Color Model",
 		(NSString *)kCGImagePropertyProfileName: @"Profile Name",
-#else
-	NSDictionary *const keyLabels = [NSDictionary dictionaryWithObjectsAndKeys:
-		@"File Size (bytes)", (NSString *)kCGImagePropertyFileSize,	//	2022/10/15 added
-	//	@"Pixel Height", (NSString *)kCGImagePropertyPixelHeight,	[special case]
-	//	@"Pixel Width", (NSString *)kCGImagePropertyPixelWidth,		[special case]
-	//	@"DPI Height", (NSString *)kCGImagePropertyDPIHeight,		[special case]
-	//	@"DPI Width", (NSString *)kCGImagePropertyDPIWidth,			[special case]
-	//	@"Bit Depth", (NSString *)kCGImagePropertyDepth,			[special case]
-		@"Floating Point Pixels", (NSString *)kCGImagePropertyIsFloat,	//	2023/08/14 added
-		@"Indexed (palette) Pixels", (NSString *)kCGImagePropertyIsIndexed,	//	2023/08/14 added
-	//	@"Alpha Channel Present", (NSString *)kCGImagePropertyHasAlpha,
-		@"Color Model", (NSString *)kCGImagePropertyColorModel,
-		@"Profile Name", (NSString *)kCGImagePropertyProfileName,
-#endif
 
-#if __has_feature(objc_arc)
 		(NSString *)kCGImagePropertyTIFFDictionary: @{
 			@".": @"TIFF",
 			(NSString *)kCGImagePropertyTIFFCompression: @"Compression",
@@ -191,39 +138,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 			(NSString *)kCGImagePropertyTIFFCopyright: @"Copyright",
 			(NSString *)kCGImagePropertyTIFFWhitePoint: @"White Point",
 			(NSString *)kCGImagePropertyTIFFPrimaryChromaticities: @"Primary Chromaticities" },
-#else
-		[NSDictionary dictionaryWithObjectsAndKeys:
-			@"TIFF", @".",
-			@"Compression", (NSString *)kCGImagePropertyTIFFCompression,
-			@"Photometric Interpretation", (NSString *)kCGImagePropertyTIFFPhotometricInterpretation,
-			@"Document Name", (NSString *)kCGImagePropertyTIFFDocumentName,
-			@"Image Description", (NSString *)kCGImagePropertyTIFFImageDescription,
-			@"Make", (NSString *)kCGImagePropertyTIFFMake,
-			@"Model", (NSString *)kCGImagePropertyTIFFModel,
-			@"Software", (NSString *)kCGImagePropertyTIFFSoftware,
-			@"Transfer Function", (NSString *)kCGImagePropertyTIFFTransferFunction,
-			@"Artist", (NSString *)kCGImagePropertyTIFFArtist,
-			@"Host Computer", (NSString *)kCGImagePropertyTIFFHostComputer,
-			@"Copyright", (NSString *)kCGImagePropertyTIFFCopyright,
-			@"White Point", (NSString *)kCGImagePropertyTIFFWhitePoint,
-			@"Primary Chromaticities", (NSString *)kCGImagePropertyTIFFPrimaryChromaticities,
-			nil], (NSString *)kCGImagePropertyTIFFDictionary,
-#endif
 
-#if __has_feature(objc_arc)
 		(NSString *)kCGImagePropertyJFIFDictionary: @{
 			@".": @"JFIF",
 			(NSString *)kCGImagePropertyJFIFIsProgressive: @"Progressive" },
-#else
-		[NSDictionary dictionaryWithObjectsAndKeys:
-			@"JFIF", @".",
-			@"Progressive", (NSString *)kCGImagePropertyJFIFIsProgressive,
-			nil], (NSString *)kCGImagePropertyJFIFDictionary,
-#endif
 
 		//	TODO: add HEIC dictionary here...
 
-#if __has_feature(objc_arc)
 		(NSString *)kCGImagePropertyExifDictionary: @{
 			@".": @"Exif",
 			(NSString *)kCGImagePropertyExifExposureTime: @"Exposure Time",
@@ -311,101 +232,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 			(NSString *)kCGImagePropertyExifAuxOwnerName: @"Owner Name",
 			(NSString *)kCGImagePropertyExifAuxFirmware: @"Firmware",
 		},
-#else
-		[NSDictionary dictionaryWithObjectsAndKeys:
-			@"Exif", @".",
-			@"Exposure Time", (NSString *)kCGImagePropertyExifExposureTime,
-			@"F Number", (NSString *)kCGImagePropertyExifFNumber,
-			@"Exposure Program", (NSString *)kCGImagePropertyExifExposureProgram,
-			@"Spectral Sensitivity", (NSString *)kCGImagePropertyExifSpectralSensitivity,
-		//	@"ISO Speed Ratings", (NSString *)kCGImagePropertyExifISOSpeedRatings,
-			@"OECF", (NSString *)kCGImagePropertyExifOECF,
-		/*
-			kCGImagePropertyExifSensitivityType
-			kCGImagePropertyExifStandardOutputSensitivity
-			kCGImagePropertyExifRecommendedExposureIndex
-			kCGImagePropertyExifISOSpeed
-			kCGImagePropertyExifISOSpeedLatitudeyyy
-			kCGImagePropertyExifISOSpeedLatitudezzz
-			kCGImagePropertyExifVersion
-			kCGImagePropertyExifDateTimeOriginal
-			kCGImagePropertyExifDateTimeDigitize
-			kCGImagePropertyExifOffsetTime
-			kCGImagePropertyExifOffsetTimeOriginal
-			kCGImagePropertyExifOffsetTimeDigitized
-		 */
-			@"Components Configuration", (NSString *)kCGImagePropertyExifComponentsConfiguration,
-			@"Compressed BPP", (NSString *)kCGImagePropertyExifCompressedBitsPerPixel,
-			@"Shutter Speed", (NSString *)kCGImagePropertyExifShutterSpeedValue,
-			@"Aperture", (NSString *)kCGImagePropertyExifApertureValue,
-			@"Brightness", (NSString *)kCGImagePropertyExifBrightnessValue,
-			@"Exposure Bias", (NSString *)kCGImagePropertyExifExposureBiasValue,
-			@"Max Aperture", (NSString *)kCGImagePropertyExifMaxApertureValue,
-			@"Subject Distance", (NSString *)kCGImagePropertyExifSubjectDistance,
-			@"Metering Mode", (NSString *)kCGImagePropertyExifMeteringMode,
-			@"Light Source", (NSString *)kCGImagePropertyExifLightSource,
-			@"Flash", (NSString *)kCGImagePropertyExifFlash,
-			@"Focal Length", (NSString *)kCGImagePropertyExifFocalLength,
-			@"Subject Area", (NSString *)kCGImagePropertyExifSubjectArea,
-			@"Maker Note", (NSString *)kCGImagePropertyExifMakerNote,
-			@"User Comment", (NSString *)kCGImagePropertyExifUserComment,
-		//	kCGImagePropertyExifFlashPixVersion
-			@"Color Space", (NSString *)kCGImagePropertyExifColorSpace,
-		//	kCGImagePropertyExifPixelXDimension
-		//	kCGImagePropertyExifPixelYDimension
-			@"Related Sound File", (NSString *)kCGImagePropertyExifRelatedSoundFile,
-			@"Flash Energy", (NSString *)kCGImagePropertyExifFlashEnergy,
-			@"Spatial Frequency Response", (NSString *)kCGImagePropertyExifSpatialFrequencyResponse,
-			@"Focal Plane X Resolution", (NSString *)kCGImagePropertyExifFocalPlaneXResolution,
-			@"Focal Plane Y Resolution", (NSString *)kCGImagePropertyExifFocalPlaneYResolution,
-			@"Focal Plane Resolution Unit", (NSString *)kCGImagePropertyExifFocalPlaneResolutionUnit,
-			@"Subject Location", (NSString *)kCGImagePropertyExifSubjectLocation,
-			@"Exposure Index", (NSString *)kCGImagePropertyExifExposureIndex,
-			@"Sensing Method", (NSString *)kCGImagePropertyExifSensingMethod,
-			@"File Source", (NSString *)kCGImagePropertyExifFileSource,
-			@"Scene Type", (NSString *)kCGImagePropertyExifSceneType,
-		//	kCGImagePropertyExifCFAPattern
-			@"Custom Rendered", (NSString *)kCGImagePropertyExifCustomRendered,
-			@"Exposure Mode", (NSString *)kCGImagePropertyExifExposureMode,
-			@"White Balance", (NSString *)kCGImagePropertyExifWhiteBalance,
-			@"Digital Zoom Ratio", (NSString *)kCGImagePropertyExifDigitalZoomRatio,
-			@"Focal Length (35mm Film)", (NSString *)kCGImagePropertyExifFocalLenIn35mmFilm,
-			@"Scene Capture Type", (NSString *)kCGImagePropertyExifSceneCaptureType,
-			@"Gain Control", (NSString *)kCGImagePropertyExifGainControl,
-			@"Contrast", (NSString *)kCGImagePropertyExifContrast,
-			@"Saturation", (NSString *)kCGImagePropertyExifSaturation,
-			@"Sharpness", (NSString *)kCGImagePropertyExifSharpness,
-			@"Device Setting Description", (NSString *)kCGImagePropertyExifDeviceSettingDescription,
-			@"Subject Dist Range", (NSString *)kCGImagePropertyExifSubjectDistRange,
-			@"Image Unique ID", (NSString *)kCGImagePropertyExifImageUniqueID,
-		/*
-			kCGImagePropertyExifCameraOwnerName
-			kCGImagePropertyExifBodySerialNumber
-			kCGImagePropertyExifLensSpecification
-			kCGImagePropertyExifLensMake
-			kCGImagePropertyExifLensModel
-			kCGImagePropertyExifLensSerialNumber
-		 */
-			@"Gamma", (NSString *)kCGImagePropertyExifGamma,
-		/*
-			kCGImagePropertyExifCompositeImage
-			kCGImagePropertyExifSourceImageNumberOfCompositeImage
-			kCGImagePropertyExifSourceExposureTimesOfCompositeImage
-		 */
-			nil], (NSString *)kCGImagePropertyExifDictionary,
-		[NSDictionary dictionaryWithObjectsAndKeys:
-			@"Exif (Aux)", @".",
-		//	kCGImagePropertyExifAuxLensInfo
-			@"Lens Model", (NSString *)kCGImagePropertyExifAuxLensModel,
-			@"Serial Number", (NSString *)kCGImagePropertyExifAuxSerialNumber,
-			@"Lens ID", (NSString *)kCGImagePropertyExifAuxLensID,
-			@"Lens Serial Number", (NSString *)kCGImagePropertyExifAuxLensSerialNumber,
-			@"Image Number", (NSString *)kCGImagePropertyExifAuxImageNumber,
-			@"Flash Compensation", (NSString *)kCGImagePropertyExifAuxFlashCompensation,
-			@"Owner Name", (NSString *)kCGImagePropertyExifAuxOwnerName,
-			@"Firmware", (NSString *)kCGImagePropertyExifAuxFirmware,
-			nil], (NSString *)kCGImagePropertyExifAuxDictionary,
-#endif
 
 		//	TODO: add GIF dictionary here...
 
@@ -433,20 +259,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 		//	TODO: add TGA dictionary here...
 
-#if __has_feature(objc_arc)
 	};
-#else
-		nil];
-#endif
 
 	//	the returned object:
-#if __has_feature(objc_arc)
 	NSMutableDictionary *const properties = [[[dict PG_replacementUsingObject:keyLabels
 															  preserveUnknown:NO
 															   getTopLevelKey:NULL] PG_flattenedDictionary] mutableCopy];
-#else
-	NSMutableDictionary *const properties = [[[[dict PG_replacementUsingObject:keyLabels preserveUnknown:NO getTopLevelKey:NULL] PG_flattenedDictionary] mutableCopy] autorelease];
-#endif
 
 	//	2023/08/14 any values whose type conforms to NSArray will be converted to a string
 	//	because NSArrays are displayed as "(\n<val0>,\n<val1>,\n<val2>,\n ... <val-last>\n)"
@@ -461,9 +279,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		}];
 
 		[properties addEntriesFromDictionary:replacements];
-#if !__has_feature(objc_arc)
-		[replacements release];
-#endif
 	}
 
 	// TODO: Create special formatters for certain properties.
@@ -565,17 +380,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 - (void)dealloc
 {
-#if __has_feature(objc_arc)
 	[_propertiesTable setDelegate:nil];
 	[_propertiesTable setDataSource:nil];
-#else
-	[propertiesTable setDelegate:nil];
-	[propertiesTable setDataSource:nil];
-	[_properties release];
-	[_matchingProperties release];
-	[_matchingLabels release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: id<NSMenuValidation>
@@ -583,11 +389,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (BOOL)validateMenuItem:(NSMenuItem *)anItem
 {
 	SEL const action = anItem.action;
-#if __has_feature(objc_arc)
 	if(@selector(copy:) == action && !_propertiesTable.selectedRowIndexes.count) return NO;
-#else
-	if(@selector(copy:) == action && ![[propertiesTable selectedRowIndexes] count]) return NO;
-#endif
 	return [super validateMenuItem:anItem];
 }
 
@@ -604,19 +406,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 {//id<NSTableViewDataSource>* a = nil;
 	NSString *const label = _matchingLabels[row];
 //printf("%p\n", tableColumn);
-	#if __has_feature(objc_arc)
 	if(tableColumn == _labelColumn) {
 		return label;
 	} else if(tableColumn == _valueColumn) {
 		return _matchingProperties[label];
 	}
-	#else
-	if(tableColumn == labelColumn) {
-		return label;
-	} else if(tableColumn == valueColumn) {
-		return [_matchingProperties objectForKey:label];
-	}
-	#endif
 	return nil;
 }
 
@@ -626,7 +420,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 			viewForTableColumn:(nullable NSTableColumn *)tableColumn
 						   row:(NSInteger)row
 {
-#if __has_feature(objc_arc)
 	if(tableColumn == _labelColumn) {
 		NSTextField *result = [NSTextField new];
 		result.drawsBackground	=	NO;
@@ -650,31 +443,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 		return result;
 	}
 	return nil;
-#else
-	if(tableColumn == labelColumn) {
-		NSTextField *result = [[NSTextField new] autorelease];
-		result.drawsBackground	=	NO;
-		result.bordered			=	NO;
-		result.bezeled			=	NO;
-		result.editable			=	NO;
-	//	result.bezelStyle		=	;
-
-		result.font				=	[NSFont boldSystemFontOfSize:0.0];
-		result.alignment		=	NSTextAlignmentRight;
-		return result;
-	} else if(tableColumn == valueColumn) {
-		NSTextField *result = [[NSTextField new] autorelease];
-		result.drawsBackground	=	NO;
-		result.bordered			=	NO;
-		result.bezeled			=	NO;
-		result.editable			=	NO;
-
-		result.font				=	[NSFont systemFontOfSize:0.0];
-		result.alignment		=	NSTextAlignmentLeft;
-		return result;
-	}
-	return nil;
-#endif
 }
 
 /* - (void)tableView:(NSTableView *)tableView willDisplayCell:(id)cell forTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row

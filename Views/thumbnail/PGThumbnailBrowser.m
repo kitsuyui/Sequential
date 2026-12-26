@@ -27,8 +27,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 // Other Sources
 #import "PGFoundationAdditions.h"
 
-#if __has_feature(objc_arc)
-
 @interface PGThumbnailBrowser ()
 
 @property(nonatomic, assign) NSUInteger updateCount;
@@ -36,8 +34,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)_addColumnWithItem:(id)item;
 
 @end
-
-#endif
 
 @interface PGThumbnailBrowser(Private)
 
@@ -48,21 +44,13 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 //	MARK: -
 @implementation PGThumbnailBrowser
 
-#if __has_feature(objc_arc)
 @synthesize dataSource;
-#else
-@synthesize dataSource;
-#endif
 - (void)setDataSource:(NSObject<PGThumbnailBrowserDataSource, PGThumbnailViewDataSource> *)obj
 {
 	if(obj == dataSource) return;
 	dataSource = obj;
 	[self.views makeObjectsPerformSelector:@selector(setDataSource:) withObject:obj];
 }
-#if !__has_feature(objc_arc)
-@synthesize delegate;
-//@synthesize thumbnailOrientation = _thumbnailOrientation;
-#endif
 - (void)setThumbnailOrientation:(PGOrientation)orientation
 {
 	_thumbnailOrientation = orientation;
@@ -192,11 +180,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (void)_addColumnWithItem:(id)item
 {
 	if(item && dataSource && ![dataSource thumbnailBrowser:self itemCanHaveChildren:item]) return;
-#if __has_feature(objc_arc)
 	PGThumbnailView *const thumbnailView = [PGThumbnailView new];
-#else
-	PGThumbnailView *const thumbnailView = [[[PGThumbnailView alloc] init] autorelease];
-#endif
 //NSLog(@"PGThumbnailView %p . dataSource := %p %@", thumbnailView, [self dataSource], [[self dataSource] description]);
 	thumbnailView.dataSource = self.dataSource;
 	thumbnailView.delegate = self;

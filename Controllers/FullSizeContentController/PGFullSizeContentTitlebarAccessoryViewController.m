@@ -80,13 +80,6 @@
 //	MARK: -
 @interface PGFullSizeContentTitlebarAccessoryViewController ()
 
-#if !__has_feature(objc_arc)
-{
-	NSObject<PGFullSizeContentTitlebarAccessoryViewDelegate> *_delegate;
-	IBOutlet NSButton *_toggleButton;
-}
-#endif
-
 @property (nonatomic, weak) IBOutlet NSButton *toggleButton;
 
 @end

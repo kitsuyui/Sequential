@@ -25,13 +25,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 #import "PGDisplayController.h"
 
 @interface PGFullscreenController : PGDisplayController<NSWindowDelegate>
-#if !__has_feature(objc_arc)
-{
-	@private
-	BOOL _isExitingFullscreen;
-	NSMutableArray *_shieldWindows;
-}
-#endif
 
 - (void)prepareToExitFullscreen;
 

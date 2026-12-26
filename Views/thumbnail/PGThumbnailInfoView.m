@@ -44,10 +44,7 @@ StringForDisplay(NSUInteger imageCount, uint64_t byteSizeTotal) {
 										byteSizeTotal, DECIMAL_DIGITS)];
 }
 
-
 //	MARK: -
-
-#if __has_feature(objc_arc)
 
 @interface PGThumbnailInfoView ()
 
@@ -55,8 +52,6 @@ StringForDisplay(NSUInteger imageCount, uint64_t byteSizeTotal) {
 @property (nonatomic, assign) uint64_t byteSizeTotal;
 
 @end
-
-#endif
 
 //	MARK: -
 @implementation PGThumbnailInfoView
@@ -74,28 +69,15 @@ StringForDisplay(NSUInteger imageCount, uint64_t byteSizeTotal) {
 
 - (NSAttributedString *)attributedStringValue
 {
-#if __has_feature(objc_arc)
 	NSMutableParagraphStyle *const style = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
-#else
-	NSMutableParagraphStyle *const style = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
-#endif
 	style.alignment = NSTextAlignmentCenter;
 	style.lineBreakMode = NSLineBreakByTruncatingMiddle;
-#if __has_feature(objc_arc)
 	return [[NSAttributedString alloc] initWithString:StringForDisplay(_imageCount, _byteSizeTotal)
 										   attributes:@{
 		NSFontAttributeName: [NSFont labelFontOfSize:0.0f],
 		NSForegroundColorAttributeName: NSColor.whiteColor,
 		NSParagraphStyleAttributeName: style,
 	}];
-#else
-	return [[[NSAttributedString alloc] initWithString:StringForDisplay(_imageCount, _byteSizeTotal)
-											attributes:@{
-		NSFontAttributeName: [NSFont labelFontOfSize:0.0f],
-		NSForegroundColorAttributeName: NSColor.whiteColor,
-		NSParagraphStyleAttributeName: style,
-	}] autorelease];
-#endif
 }
 - (void)setImageCount:(NSUInteger)imageCount byteSizeTotal:(uint64_t)byteSizeTotal {
 	_imageCount = imageCount;
@@ -140,9 +122,6 @@ StringForDisplay(NSUInteger imageCount, uint64_t byteSizeTotal) {
 	NSUserDefaults *sud = NSUserDefaults.standardUserDefaults;
 	[sud removeObserver:self forKeyPath:PGThumbnailSizeFormatKey];
 
-#if !__has_feature(objc_arc)
-	[super dealloc];
-#endif
 }
 
 //	MARK: - NSObject(NSKeyValueObserving)

@@ -152,8 +152,6 @@ CalculateByteSizeAllChildren(NSArray<PGNode*>* children) {
 
 NSString *const PGMaxDepthKey = @"PGMaxDepth";
 
-#if __has_feature(objc_arc)
-
 @interface PGContainerAdapter ()
 
 @property (nonatomic, strong) NSArray<PGNode*> *sortedChildren;
@@ -163,8 +161,6 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 @property (nonatomic, assign) NSUInteger folderCount, imageCount;
 
 @end
-
-#endif
 
 //	MARK: -
 @implementation PGContainerAdapter
@@ -178,7 +174,6 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 
 - (NSArray<PGNode*> *)sortedChildren
 {
-#if __has_feature(objc_arc)
 	if(!_sortedChildren) {
 		PGSortOrder const order = self.document.sortOrder;
 		PGSortOrder const maskedUnsortedOrder = PGSortOrderMask & _unsortedOrder;
@@ -189,58 +184,28 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 		} else _sortedChildren = [_unsortedChildren sortedArrayUsingSelector:@selector(compare:)];
 	}
 	return _sortedChildren;
-#else
-	if(!_sortedChildren) {
-		PGSortOrder const order = [[self document] sortOrder];
-		PGSortOrder const maskedUnsortedOrder = PGSortOrderMask & _unsortedOrder;
-		if((PGSortOrderMask & order) == maskedUnsortedOrder || PGSortInnateOrder == maskedUnsortedOrder) {
-			if((PGSortDescendingMask & order) == (PGSortDescendingMask & _unsortedOrder))
-				_sortedChildren = [_unsortedChildren retain];
-			else _sortedChildren = [[[_unsortedChildren reverseObjectEnumerator] allObjects] retain];
-		} else _sortedChildren = [[_unsortedChildren sortedArrayUsingSelector:@selector(compare:)] retain];
-	}
-	return [[_sortedChildren retain] autorelease];
-#endif
 }
 - (NSArray<PGNode*> *)unsortedChildren
 {
-#if __has_feature(objc_arc)
 	return _unsortedChildren;
-#else
-	return [[_unsortedChildren retain] autorelease];
-#endif
 }
 - (void)setUnsortedChildren:(NSArray<PGNode*> *)anArray presortedOrder:(PGSortOrder)anOrder
 {
 	if(anArray == _unsortedChildren) return;
-#if __has_feature(objc_arc)
 	NSMutableArray *const removedChildren = [_unsortedChildren mutableCopy];
-#else
-	NSMutableArray *const removedChildren = [[_unsortedChildren mutableCopy] autorelease];
-#endif
 	for(PGNode *const newChild in anArray) [removedChildren removeObjectIdenticalTo:newChild];
 	if(removedChildren.count) {
 		[self.document noteNode:self.node willRemoveNodes:removedChildren];
 		[removedChildren makeObjectsPerformSelector:@selector(detachFromTree)];
 	}
 
-#if !__has_feature(objc_arc)
-	[_unsortedChildren release];
-#endif
 	_unsortedChildren = [anArray copy];
 	_byteSizeAllChildren	=	~0ull;	//	invalidate cached value
 
 	_unsortedOrder = anOrder;
-#if !__has_feature(objc_arc)
-	[_sortedChildren release];
-#endif
 	_sortedChildren = nil;
-#if __has_feature(objc_arc)
 	self.node.menuItem.submenu = _unsortedChildren.count ? [NSMenu new] : nil;
 	self.node.menuItem.submenu.delegate = PGNodeMenuDelegate();	//	2026/11/02 added
-#else
-	[[[self node] menuItem] setSubmenu:_unsortedChildren.count ? [[[NSMenu alloc] init] autorelease] : nil];
-#endif
 	[self.document noteSortedChildrenDidChange];
 
 //NSLog(@">>> %@ >>>", self.node.identifier.displayName);
@@ -264,11 +229,7 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 }
 - (void)removeChild:(PGNode *)node
 {
-#if __has_feature(objc_arc)
 	NSMutableArray<PGNode*> *const unsortedChildren = [_unsortedChildren mutableCopy];
-#else
-	NSMutableArray<PGNode*> *const unsortedChildren = [[_unsortedChildren mutableCopy] autorelease];
-#endif
 	[unsortedChildren removeObjectIdenticalTo:node];
 	[self setUnsortedChildren:unsortedChildren presortedOrder:_unsortedOrder];
 }
@@ -312,9 +273,6 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 - (void)noteChildValueForCurrentSortOrderDidChange:(PGNode *)child
 {
 	if([_unsortedChildren indexOfObjectIdenticalTo:child] == NSNotFound) return;
-#if !__has_feature(objc_arc)
-	[_sortedChildren release];
-#endif
 	_sortedChildren = nil;
 	[self.document noteSortedChildrenDidChange];
 }
@@ -348,11 +306,6 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 - (void)dealloc
 {
 	[_unsortedChildren makeObjectsPerformSelector:@selector(detachFromTree)];
-#if !__has_feature(objc_arc)
-	[_sortedChildren release];
-	[_unsortedChildren release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - <PGResourceAdapter>
@@ -549,9 +502,6 @@ NSString *const PGMaxDepthKey = @"PGMaxDepth";
 
 - (void)noteSortOrderDidChange
 {
-#if !__has_feature(objc_arc)
-	[_sortedChildren release];
-#endif
 	_sortedChildren = nil;
 	for(PGNode *const child in _unsortedChildren)
 		[child noteSortOrderDidChange];

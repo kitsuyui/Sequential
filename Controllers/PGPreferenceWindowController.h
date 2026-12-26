@@ -28,22 +28,6 @@ extern NSString *const PGPreferenceWindowControllerBackgroundColorUsedInFullScre
 extern NSString *const PGPreferenceWindowControllerDisplayScreenDidChangeNotification;
 
 @interface PGPreferenceWindowController : NSWindowController<NSApplicationDelegate, NSToolbarDelegate>
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet NSView *generalView;
-	IBOutlet NSColorWell *customColorWell;	//	2023/08/17 added
-	IBOutlet NSPopUpButton *screensPopUp;
-	NSScreen *_displayScreen;
-
-	IBOutlet NSView *thumbnailView;	//	2023/10/01 added
-
-	IBOutlet NSView *navigationView;
-	IBOutlet NSTextField *secondaryMouseActionLabel;
-
-	IBOutlet NSView *updateView;
-}
-#endif
 
 + (id)sharedPrefController;
 
@@ -51,12 +35,7 @@ extern NSString *const PGPreferenceWindowControllerDisplayScreenDidChangeNotific
 - (IBAction)showPrefsHelp:(id)sender;
 - (IBAction)changePane:(NSToolbarItem *)sender; // Gets the pane name from [sender itemIdentifier].
 
-#if __has_feature(objc_arc)
 @property (readonly) NSColor *backgroundPatternColor;
 @property (nonatomic, strong) NSScreen *displayScreen;
-#else
-@property(readonly) NSColor *backgroundPatternColor;
-@property(retain) NSScreen *displayScreen;
-#endif
 
 @end

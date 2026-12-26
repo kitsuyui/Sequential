@@ -33,17 +33,9 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 + (NSMutableAttributedString *)PG_attributedStringWithAttachmentCell:(NSTextAttachmentCell *)cell label:(NSString *)label
 {
-#if __has_feature(objc_arc)
 	NSMutableAttributedString *const result = [NSMutableAttributedString new];
-#else
-	NSMutableAttributedString *const result = [[[NSMutableAttributedString alloc] init] autorelease];
-#endif
 	if(cell) {
-#if __has_feature(objc_arc)
 		NSTextAttachment *const attachment = [NSTextAttachment new];
-#else
-		NSTextAttachment *const attachment = [[[NSTextAttachment alloc] init] autorelease];
-#endif
 		attachment.attachmentCell = cell;
 		[result appendAttributedString:[NSAttributedString attributedStringWithAttachment:attachment]];
 		if(label) [result.mutableString appendString:@" "];
@@ -57,12 +49,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 }
 + (NSMutableAttributedString *)PG_attributedStringWithFileIcon:(NSImage *)anImage name:(NSString *)fileName
 {
-#if __has_feature(objc_arc)
 	return [self PG_attributedStringWithAttachmentCell:[[PGIconAttachmentCell alloc] initImageCell:anImage]
 												 label:fileName];
-#else
-	return [self PG_attributedStringWithAttachmentCell:[[[PGIconAttachmentCell alloc] initImageCell:anImage] autorelease] label:fileName];
-#endif
 }
 
 @end
@@ -96,11 +84,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 - (instancetype)initImageCell:(NSImage *)anImage
 {
 	if(anImage) return [super initImageCell:anImage];
-#if __has_feature(objc_arc)
 	self = nil;
-#else
-	[self release];
-#endif
 	return nil;
 }
 

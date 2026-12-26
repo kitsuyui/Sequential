@@ -62,18 +62,7 @@ extern NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification;
 //	MARK: -
 
 @interface PGDisplayableIdentifier : PGResourceIdentifier
-#if !__has_feature(objc_arc)
-{
-	@private
-	PGResourceIdentifier *_identifier;
-	BOOL _postsNotifications;
-	NSImage *_icon;
-	NSString *_naturalDisplayName;
-	NSString *_customDisplayName;
-}
-#endif
 
-#if __has_feature(objc_arc)
 @property (nonatomic, assign) BOOL postsNotifications;
 @property (nonatomic, strong) NSImage *icon;
 @property (nonatomic, readonly) NSString *displayName;
@@ -83,15 +72,6 @@ extern NSString *const PGDisplayableIdentifierDisplayNameDidChangeNotification;
 @property (nonatomic, readonly) NSColor* labelColor;
 @property (nonatomic, readonly) NSArray<NSColor *> *tagColors;	//	2026/10/28 added: the colors of the file's Finder tags (cached)
 @property (nonatomic, readonly) NSArray<NSNumber *> *tagLabels;	//	2026/10/28 added: the label numbers of the file's Finder tags in their order (cached)
-#else
-@property(assign) BOOL postsNotifications;
-@property(retain) NSImage *icon;
-@property(readonly) NSString *displayName;
-@property(copy) NSString *customDisplayName;
-@property(copy) NSString *naturalDisplayName; // The name from the filesystem or raw address of the URL.
-//@property(readonly) PGLabelColor labelColor;	2021/07/21 modernized
-@property(readonly) NSColor* labelColor;
-#endif
 
 - (NSAttributedString *)attributedStringWithAncestory:(BOOL)flag;
 - (void)noteNaturalDisplayNameDidChange;

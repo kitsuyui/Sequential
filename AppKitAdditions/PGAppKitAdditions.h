@@ -53,12 +53,6 @@ typedef NS_ENUM(NSUInteger, AEIconType) {
 
 @end
 
-/* @interface NSControl(PGAppKitAdditions)
-
-- (void)PG_setAttributedStringValue:(NSAttributedString *)str; // Keeps existing attributes.
-
-@end */
-
 @interface NSEvent(PGAppKitAdditions)
 
 - (NSPoint)PG_locationInView:(NSView *)view;

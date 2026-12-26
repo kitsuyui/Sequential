@@ -27,22 +27,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 @interface PGImageSaveAlert : NSWindowController<
 	NSOpenSavePanelDelegate, NSOutlineViewDataSource, NSOutlineViewDelegate, NSWindowDelegate>
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet NSView *accessoryView;
-	IBOutlet NSOutlineView *nodesOutline;
-	IBOutlet NSTableColumn *nameColumn;
-	IBOutlet NSTableColumn *errorColumn;
-	PGNode *_rootNode;
-	NSSet *_initialSelection;
-	NSOpenPanel *_openPanel;
-	NSString *_destination;
-	NSMutableDictionary *_saveNamesByNodePointer;
-	BOOL _saveOnSheetClose;
-	BOOL _firstTime;
-}
-#endif
 
 - (instancetype)initWithRoot:(PGNode *)root initialSelection:(NSSet *)aSet;
 - (void)beginSheetForWindow:(NSWindow *)window; // If 'window' is nil, uses a modal alert instead of a sheet.

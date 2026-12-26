@@ -87,12 +87,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: - PGPrefObject
 
-#if !__has_feature(objc_arc)
-- (BOOL)showsInfo
-{
-	return _showsInfo;
-}
-#endif
 - (void)setShowsInfo:(BOOL)flag
 {
 	if(!flag == !_showsInfo) return;
@@ -100,12 +94,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 	[[NSUserDefaults standardUserDefaults] setObject:@(flag) forKey:PGShowsInfoKey];
 	[self PG_postNotificationName:PGPrefObjectShowsInfoDidChangeNotification];
 }
-#if !__has_feature(objc_arc)
-- (BOOL)showsThumbnails
-{
-	return _showsThumbnails;
-}
-#endif
 - (void)setShowsThumbnails:(BOOL)flag
 {
 	if(!flag == !_showsThumbnails) return;
@@ -116,12 +104,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (PGReadingDirection)readingDirection
-{
-	return _readingDirection;
-}
-#endif
 - (void)setReadingDirection:(PGReadingDirection)aDirection
 {
 	if(aDirection == _readingDirection) return;
@@ -132,12 +114,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (PGImageScaleMode)imageScaleMode
-{
-	return _imageScaleMode;
-}
-#endif
 - (void)setImageScaleMode:(PGImageScaleMode)aMode
 {
 	_imageScaleMode = aMode;
@@ -147,12 +123,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 	[self PG_postNotificationName:PGPrefObjectImageScaleDidChangeNotification userInfo:@{PGPrefObjectAnimateKey: @YES}];
 }
 
-#if !__has_feature(objc_arc)
-- (CGFloat)imageScaleFactor
-{
-	return _imageScaleFactor;
-}
-#endif
 - (void)setImageScaleFactor:(CGFloat)factor
 {
 	[self setImageScaleFactor:factor animate:YES];
@@ -170,12 +140,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (BOOL)animatesImages
-{
-	return _animatesImages;
-}
-#endif
 - (void)setAnimatesImages:(BOOL)flag
 {
 	if(!flag == !_animatesImages) return;
@@ -186,12 +150,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (PGSortOrder)sortOrder
-{
-	return _sortOrder;
-}
-#endif
 - (void)setSortOrder:(PGSortOrder)anOrder
 {
 	if(anOrder == _sortOrder) return;
@@ -202,12 +160,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (NSTimeInterval)timerInterval
-{
-	return _timerInterval;
-}
-#endif
 - (void)setTimerInterval:(NSTimeInterval)interval
 {
 	if(interval == _timerInterval) return;
@@ -218,12 +170,6 @@ static NSString *const PGBaseOrientationKey = @"PGBaseOrientation";
 
 //	MARK: -
 
-#if !__has_feature(objc_arc)
-- (PGOrientation)baseOrientation
-{
-	return _baseOrientation;
-}
-#endif
 - (void)setBaseOrientation:(PGOrientation)anOrientation
 {
 	if(anOrientation == _baseOrientation) return;

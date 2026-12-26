@@ -57,7 +57,6 @@ GetThumbnailSizeFormat(void) {
 	return thumbnailSizeFormat;
 }
 
-
 #define PGBackgroundHoleWidth 7.0f
 #define PGBackgroundHoleHeight 5.0f
 #define PGBackgroundHoleSpacingWidth 3.0f
@@ -83,78 +82,13 @@ typedef NS_ENUM(unsigned int, PGBackgroundType) {
 };
 static NSColor *PGBackgroundColors[PGBackgroundCount];
 
-#if __has_feature(objc_arc)
-
-//	There are several ways to implement a public @property(copy) NSSet*
-//	selection:
-//	[1] use a special NSMutableSet ivar, which is what the original code
-//		uses: it creates a special CFMutableSet but then disguises it as
-//		a NSMutableSet*. It's special because it does not specify a
-//		callbacks struct so retain, release, equal, hash, copy-description,
-//		etc. are all no-ops. Con: it's not obvious that the _selection ivar
-//		behaves in a non-standard manner (it has NULL callbacks).
-//	[2] use a standard NSSet ivar and create/use temporary working
-//		objects before assigning the final set to the ivar. Con:
-//		creates/uses more memory (temporary objects).
-//	[3] use a special CFMutableSetRef ivar which what the original code
-//		actually creates. It's special because it does not specify a
-//		callbacks struct so retain, release, equal, hash, copy-description,
-//		etc. are all no-ops. Con: need more support code to get/mutate the
-//		selection, but does not incur extra memory use.
-//	[4] same as [1] but the ivar is named the same as [3]
-//
-//	[1] requires an ivar to be specified explicitly, [2], [3] and [4] can
-//	use the ARC compiler to synthesize the ivar automatically. For [2], it
-//	must be a NSSet - the compiler will not accept a NSMutableSet @property
-//	declaration. For [3] and [4], a property with a name different from the
-//	public property is used (mutableSelection) and the public property's
-//	getter/setter are custom methods which use the _mutableSelection ivar.
-//
-//	To keep the code as identical to the original as possible, it was decided
-//	to use implementation [4].
-
-//	#define SELECTION_IVAR_ORIGINAL_NSMUTABLESET	//	impl [1]
-//	#define SELECTION_IVAR_NSSET					//	impl [2]
-//	#define SELECTION_IVAR_SPECIAL_CFMUTABLESET		//	impl [3]
-	#define SELECTION_IVAR_SPECIAL_NSMUTABLESET		//	impl [4]
-
+// Selection uses identity and does not retain its elements.
 @interface PGThumbnailView ()
-	#if defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-/*	The compiler will not accept this declaration:
-
-@property (nonatomic, copy) NSMutableSet *selection;
-
-	so the only way to make this work is to manually specify
-	the actual backing ivar; this is the only place in the
-	codebase which has such an ivar when compiling under ARC.
- */
-{
-	NSMutableSet *_selection;
-}
-	#elif defined(SELECTION_IVAR_NSSET)	//	[2]
-//	nothing needed because the compiler will synthesize the ivar
-	#elif defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-@property (nonatomic, assign) CFMutableSetRef mutableSelection;
-	#elif defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 @property (nonatomic, strong) NSMutableSet *mutableSelection;
-	#endif
 @property (nonatomic, strong) NSArray *items;
 @property (nonatomic, weak) id selectionAnchor;
 
 @end
-
-#else
-
-@interface PGThumbnailView(Private)
-
-- (void)_validateSelection;
-- (NSColor *)_backgroundColorWithType:(PGBackgroundType)type;
-//	2023/08/17 made this method private; was -(void)scrollToSelectionAnchor;
-- (void)_scrollToSelectionAnchor:(PGScrollToRectType)scrollToRect;
-
-@end
-
-#endif
 
 //	MARK: -
 
@@ -509,141 +443,6 @@ StringForImageCount(NSUInteger const imageCount) {
 #undef STRING_IMAGE_ICON
 }
 
-/*	extern	NSMutableString*	StringForCountAndSize(BOOL const showCounts,
-								NSUInteger const folderCount, NSUInteger const imageCount,
-								SizeFormat const sizeFormat,
-								uint64_t const byteSize, int const nDecimalDigits);
-
-//	extern
-NSMutableString*
-StringForCountAndSize(BOOL const showCounts, NSUInteger const folderCount,
-	NSUInteger const imageCount, SizeFormat const sizeFormat,
-	uint64_t const byteSize, int const nDecimalDigits) {
-	NSMutableString*	s	=	[NSMutableString string]; // [[NSMutableString new] autorelease];
-#if 1
-	if(showCounts && 0 != folderCount) {
-		[s appendFormat:@"%lu 📂", folderCount];
-	}
-	if(0 != imageCount && showCounts) {
-		if(0 != s.length)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-
-//#define	STRING_IMAGE_ICON	"□"		//	WHITE SQUARE	Unicode: U+25A1, UTF-8: E2 96 A1
-#define	STRING_IMAGE_ICON	"❑"		//	LOWER RIGHT SHADOWED WHITE SQUARE	Unicode: U+2751, UTF-8: E2 9D 91
-//#define	STRING_IMAGE_ICON	"▢"		//	WHITE SQUARE WITH ROUNDED CORNERS	Unicode: U+25A2, UTF-8: E2 96 A2
-//#define	STRING_IMAGE_ICON	"🏞"	//	national park Unicode: U+1F3DE, UTF-8: F0 9F 8F 9E
-//#define	STRING_IMAGE_ICON	"🖼"	//	frame with picture	Unicode: U+1F5BC, UTF-8: F0 9F 96 BC
-		[s appendFormat:@"%lu "STRING_IMAGE_ICON, imageCount];
-	}
-
-	//	if byte size is not zero and user wants size displayed
-	//	then append it (PDFs return a zero byteSize)
-	if(0 != byteSize && SizeFormatNone != sizeFormat) {
-		if(0 != s.length)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-
-		//	if possible, display the size with as many decimal digits as
-		//	possible (with a max. of 2) on a single line
-		NSMutableString*	finalStr	=	nil;
-		for(int nDecimalDigits = 3; nDecimalDigits--; ) @autoreleasepool {
-			NSMutableString*	test	=	[NSMutableString stringWithFormat:@"%@%@",
-											 s, StringForByteSizeWithFormat(sizeFormat, byteSize, nDecimalDigits)];
-			MeasuredText	testMT;
-			//	?use frameWithMargin.size instead?
-			MeasureTextInBubbleUsing(test, enabled, attributes, textStorage, layoutManager,
-									 textContainer, frameWithMarginSize, &testMT);
-			if(testMT.textSize.height <= fontLineHeight) {
-				finalStr	=	[test retain];
-				break;
-			}
-		}
-		if(finalStr)
-			s	=	[finalStr autorelease];
-		else
-			//	if the text needs more than a single line, fall back to using
-			//	the default number of decimal digits, which is 0 digits if the
-			//	string shows more than or equal to 10 <units> or 1 digit if the
-			//	string shows less than 10 <units>, eg, 12kiB or 9.3MiB (the
-			//	default string is achieved by passing -1)
-			s	=	[NSMutableString stringWithFormat:@"%@%@",
-					 s, StringForByteSizeWithFormat(sizeFormat, byteSize, -1)];
-	} else if(0 == imageCount && SizeFormatNone != sizeFormat) {
-		if(0 != s.length)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-
-		//	this is a container which has zero images in it; instead of
-		//	showing nothing, show the total size of all of this
-		//	container's children
-		enum { DECIMAL_DIGITS = 2 };
-		s	=	[NSMutableString stringWithFormat:@"%@[%@]", s,
-				 StringForByteSizeWithFormat(sizeFormat, byteSizeOfAllChildren, DECIMAL_DIGITS)];
-	} else if(0 == s.length) {
-		if(!showCounts)
-			return;	//	nothing to draw
-
-		assert(0 == imageCount);
-		[s appendFormat:@"0 "STRING_IMAGE_ICON];
-	}
-#else
-	if(showCounts && 0 != folderCount) {
-		[s appendFormat:@"%lu 📂", folderCount];
-		if(0 != imageCount)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-	}
-	if(0 != imageCount) {
-		if(showCounts)
-//#define	STRING_IMAGE_ICON	"□"		//	WHITE SQUARE	Unicode: U+25A1, UTF-8: E2 96 A1
-#define	STRING_IMAGE_ICON	"❑"		//	LOWER RIGHT SHADOWED WHITE SQUARE	Unicode: U+2751, UTF-8: E2 9D 91
-//#define	STRING_IMAGE_ICON	"▢"		//	WHITE SQUARE WITH ROUNDED CORNERS	Unicode: U+25A2, UTF-8: E2 96 A2
-//#define	STRING_IMAGE_ICON	"🏞"	//	national park Unicode: U+1F3DE, UTF-8: F0 9F 8F 9E
-//#define	STRING_IMAGE_ICON	"🖼"	//	frame with picture	Unicode: U+1F5BC, UTF-8: F0 9F 96 BC
-			[s appendFormat:@"%lu "STRING_IMAGE_ICON" ", imageCount];
-
-		//	if byte size is not zero and user wants size displayed
-		//	then append it (PDFs return a zero byteSize)
-		if(0 != byteSize && SizeFormatNone != sizeFormat) {
-			//	if possible, display the size with as many decimal digits as
-			//	possible (with a max. of 2) on a single line
-			NSMutableString*	finalStr	=	nil;
-			for(int nDecimalDigits = 3; nDecimalDigits--; ) @autoreleasepool {
-				NSMutableString*	test	=	[NSMutableString stringWithFormat:@"%@%@",
-												 s, StringForByteSizeWithFormat(sizeFormat, byteSize, nDecimalDigits)];
-				MeasuredText	testMT;
-				//	?use frameWithMargin.size instead?
-				MeasureTextInBubbleUsing(test, enabled, attributes, textStorage, layoutManager,
-										 textContainer, frameWithMarginSize, &testMT);
-				if(testMT.textSize.height <= fontLineHeight) {
-					finalStr	=	[test retain];
-					break;
-				}
-			}
-			if(finalStr)
-				s	=	[finalStr autorelease];
-			else
-				//	if the text needs more than a single line, fall back to using
-				//	the default number of decimal digits, which is 0 digits if the
-				//	string shows more than or equal to 10 <units> or 1 digit if the
-				//	string shows less than 10 <units>, eg, 12kiB or 9.3MiB (the
-				//	default string is achieved by passing -1)
-				s	=	[NSMutableString stringWithFormat:@"%@%@",
-						 s, StringForByteSizeWithFormat(sizeFormat, byteSize, -1)];
-		}
-	} else if(SizeFormatNone != sizeFormat) {
-		if(showCounts && 0 != folderCount)
-			[s appendString:@" "];	//	[s appendString:@" │ "];
-
-		//	this is a container which has zero images in it; instead of
-		//	showing nothing, show the total size of all of this
-		//	container's children
-		enum { DECIMAL_DIGITS = 2 };
-		s	=	[NSMutableString stringWithFormat:@"%@[%@]", s,
-				 StringForByteSizeWithFormat(sizeFormat, byteSizeOfAllChildren, DECIMAL_DIGITS)];
-	}
-#endif
-	NSCAssert(0 != s.length, @"s.length");
-	return s;
-}	*/
-
 //	MARK: -
 
 //	2023/09/17 moved into separate function to enable code reuse and remove complexity
@@ -664,7 +463,7 @@ DrawUpperAndLower(BOOL const drawAtMidY, NSString* const label, NSColor* const l
 	NSRect const frame, NSSize const frameWithMarginSize
 ) {
 	//	stage 1: build the metadata string
-	NSMutableString*	s	=	[NSMutableString string]; // [[NSMutableString new] autorelease];
+	NSMutableString*	s	=	[NSMutableString string];
 	if(showCounts && 0 != folderCount) {
 		[s appendFormat:@"%lu 📂", folderCount];
 	}
@@ -692,20 +491,12 @@ DrawUpperAndLower(BOOL const drawAtMidY, NSString* const label, NSColor* const l
 			MeasureTextInBubbleUsing(test, enabled, attributes, textStorage, layoutManager,
 									 textContainer, frameWithMarginSize, &testMT);
 			if(testMT.textSize.height <= fontLineHeight) {
-#if __has_feature(objc_arc)
 				finalStr	=	test;
-#else
-				finalStr	=	[test retain];
-#endif
 				break;
 			}
 		}
 		if(finalStr)
-#if __has_feature(objc_arc)
 			s	=	finalStr;
-#else
-			s	=	[finalStr autorelease];
-#endif
 		else
 			//	if the text needs more than a single line, fall back to using
 			//	the default number of decimal digits, which is 0 digits if the
@@ -778,9 +569,6 @@ DrawUpperAndLower(BOOL const drawAtMidY, NSString* const label, NSColor* const l
 
 //	MARK: -
 
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET) || \
-	__has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[3] or [4]
-
 typedef const void *id_type;
 
 typedef struct RemoveParametersBase {
@@ -829,41 +617,6 @@ RemoveAllNotInArray(CFMutableSetRef mutableSet, NSArray *const items) {
 	}
 }
 
-	#if defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)
-
-static
-void
-RemoveAllNotInSet(CFMutableSetRef mutableSet, NSSet *const items) {
-	NSCAssert(items, @"");
-	CFIndex n = CFSetGetCount(mutableSet);
-	size_t sz = sizeof(RemoveParametersBase) + sizeof(const void*) * n;
-	RemoveParameters *const removeParameters = alloca(sz);
-	memset(removeParameters, 0, sz);
-	removeParameters->base.items = (__bridge void *)items;
-	removeParameters->base.next = &removeParameters->firstValueToRemove;
-	CFSetApplyFunction(mutableSet, &RemoveAllNotIn_CFSetApplierFunction, removeParameters);
-	NSCAssert(removeParameters->base.next <= n + &removeParameters->firstValueToRemove, @"");
-	for(id_type *p = &removeParameters->firstValueToRemove;
-		p < removeParameters->base.next; ++p) {
-		CFSetRemoveValue(mutableSet, *p);
-	}
-}
-
-static
-BOOL
-SetPtrEqualsSet(CFSetRef cfSet, NSSet *const nsSet) {
-	if((NSUInteger)CFSetGetCount(cfSet) != nsSet.count)
-		return NO;
-
-	for(id item in nsSet)
-		if(!CFSetContainsValue(cfSet, (const void *)item))
-			return NO;
-
-	return YES;
-}
-
-	#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)
-
 static
 BOOL
 SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
@@ -877,9 +630,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 	return YES;
 }
 
-	#endif
-#endif
-
 //	MARK: -
 
 @implementation PGThumbnailView
@@ -887,22 +637,7 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 - (instancetype)initWithFrame:(NSRect)aRect
 {
 	if((self = [super initWithFrame:aRect])) {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-		// [NSMutableSet new] creates the wrong kind of mutable set
-		// because inserted objects are NOT to be retained; the code
-		// in this class requires that behavior so it must be created
-		// as a CF object which is then transferred to ARC to manage
-	//	_selection = [NSMutableSet new];  <=== wrong
-		_selection = (NSMutableSet *)CFBridgingRelease(CFSetCreateMutable(kCFAllocatorDefault, 0, NULL));
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-		_selection = [NSSet set];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-		_mutableSelection = CFSetCreateMutable(kCFAllocatorDefault, 0, NULL);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 		_mutableSelection = (NSMutableSet *)CFBridgingRelease(CFSetCreateMutable(kCFAllocatorDefault, 0, NULL));
-#else
-		_selection = (NSMutableSet *)CFSetCreateMutable(kCFAllocatorDefault, 0, NULL);
-#endif
 		[NSNotificationCenter.defaultCenter addObserver:self
 											   selector:@selector(systemColorsDidChange:)
 												   name:NSSystemColorsDidChangeNotification
@@ -935,124 +670,35 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 }
 
 - (NSUInteger)_selectionCount {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	return _selection.count;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	return _selection.count;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	return (NSUInteger) CFSetGetCount(_mutableSelection);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	return _mutableSelection.count;
-#else
-	return _selection.count;
-#endif
 }
 
 - (NSSet *)_immutableSelection {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	return _selection;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	return _selection;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	return (__bridge NSSet * _Nonnull)_mutableSelection;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	return _mutableSelection;
-#else
-	return _selection;
-#endif
 }
 
 - (NSSet *)_copyOfSelection {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	return [_selection copy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	return [_selection copy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	return [(__bridge NSSet *)_mutableSelection copy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	return [_mutableSelection copy];
-#else
-	return [[_selection copy] autorelease];
-#endif
 }
 
 - (NSMutableSet *)_mutableCopyOfSelection {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	return [_selection mutableCopy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	return [_selection mutableCopy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	return [(__bridge NSMutableSet *)_mutableSelection mutableCopy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	return [_mutableSelection mutableCopy];
-#else
-	return [_selection mutableCopy];
-#endif
 }
 
 - (BOOL)_isItemSelected:(id)item {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	return [_selection containsObject:item];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	return [_selection containsObject:item];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	return CFSetContainsValue(_mutableSelection, (const void *)item);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	return [_mutableSelection containsObject:item];
-#else
-	return [_selection containsObject:item];
-#endif
 }
 
 - (void)_selectItem:(id)item {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	[_selection addObject:item];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	NSMutableSet *s = [_selection mutableCopy];
-	[s addObject:item];
-	_selection = s;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	CFSetAddValue(_mutableSelection, (__bridge const void *)item);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	[_mutableSelection addObject:item];
-#else	//	non-ARC (MMR)
-	[_selection addObject:item];
-#endif
 }
 
 - (void)_deselectItem:(id)item {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	[_selection removeObject:item];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	NSMutableSet *s = [_selection mutableCopy];
-	[s removeObject:item];
-	_selection = s;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	CFSetRemoveValue(_mutableSelection, (__bridge const void *)item);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	[_mutableSelection removeObject:item];
-#else	//	non-ARC (MMR)
-	[_selection removeObject:item];
-#endif
 }
 
 - (void)_selectItems:(NSSet *)items {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	[_selection setSet:items];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	_selection = [items copy];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	//	remove all objects from _mutableSelection which are not in items
-	if(items)	RemoveAllNotInSet(_mutableSelection, items);
-	else		CFSetRemoveAllValues(_mutableSelection);
-
-	for(id item in items)
-		CFSetSetValue(_mutableSelection, (__bridge const void *)item);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	[_mutableSelection setSet:items];
-#else	//	non-ARC (MMR)
-	[_selection setSet:items];
-#endif
 }
 
 - (void)_selectItemsFrom:(NSUInteger)first to:(NSUInteger)last {
@@ -1117,60 +763,25 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 
 //	MARK: - public selection methods
 
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-//@synthesize selection = _selection;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-//@synthesize selection = _selection;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
 - (NSSet *)selection {
 	return [self _copyOfSelection];
 }
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
-- (NSSet *)selection {
-	return [self _copyOfSelection];
-}
-#else
-//@synthesize selection = _selection;
-#endif
 
 - (void)setSelection:(NSSet *)items
 {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	if([_selection isEqualToSet:items])	//	probably incorrect: -isEqualToSet: does not work with the custom set
-		return;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	if([_selection isEqualToSet:items])	//	probably incorrect: -isEqualToSet: does not work with the custom set
-		return;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	NSAssert((__bridge void *)items != _mutableSelection, @"");
-//	if((__bridge void *)items == _mutableSelection)
-//		return;
-	if(SetPtrEqualsSet(_mutableSelection, items))
-		return;	//	contents are identical (all pointer match)
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	NSAssert(items != _mutableSelection, @"");
 	//	SetEqualsSet() works correctly whereas -isEqualToSet: does not
 	if(SetEqualsSet(_mutableSelection, items))	//	if([_mutableSelection isEqualToSet:items])
 		return;	//	contents are identical (all pointer match)
-#else
-	if(items == _selection)	//	NB: original code uses an incorrect test
-		return;
-#endif
 	if(items) {
 		NSMutableSet *const removedItems = [self _mutableCopyOfSelection];
 		[removedItems minusSet:items];
 		[self _invalidateItems:removedItems];
-#if !__has_feature(objc_arc)
-		[removedItems release];
-#endif
 	}
 	if(items) {
 		NSMutableSet *const addedItems = [items mutableCopy];
 		[addedItems minusSet:[self _immutableSelection]];
 		[self _invalidateItems:addedItems];
-#if !__has_feature(objc_arc)
-		[addedItems release];
-#endif
 	}
 
 	PGScrollToRectType scrollToRect = PGScrollCenterToRect;	//	default is scroll to center
@@ -1199,38 +810,11 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 		return;
 	}
 
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	if(!flag) {
-		[_selection removeAllObjects];
-		[self setNeedsDisplay:YES];
-	}
-	[self _selectItem:item];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	if(!flag) {
-		[self _invalidateItems:_selection];
-		_selection = [NSSet setWithObject:item];
-	} else {
-		[self _selectItem:item];
-	}
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	if(!flag) {
-		CFSetRemoveAllValues(_mutableSelection);
-		[self setNeedsDisplay:YES];
-	}
-	[self _selectItem:item];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	if(!flag) {
 		[_mutableSelection removeAllObjects];
 		[self setNeedsDisplay:YES];
 	}
 	[self _selectItem:item];
-#else	//	non-ARC (MMR)
-	if(!flag) {
-		[_selection removeAllObjects];
-		[self setNeedsDisplay:YES];
-	}
-	[self _selectItem:item];
-#endif
 
 	_selectionAnchor = item;
 	NSRect const itemFrame = [self frameOfItemAtIndex:[_items indexOfObjectIdenticalTo:item] withMargin:YES];
@@ -1298,13 +882,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 
 //	MARK: - PGThumbnailView
 
-#if !__has_feature(objc_arc)
-@synthesize dataSource;
-@synthesize delegate;
-@synthesize representedObject;
-//@synthesize thumbnailOrientation = _thumbnailOrientation;
-//@synthesize items = _items;
-#endif
 - (void)setThumbnailOrientation:(PGOrientation)orientation
 {
 	if(orientation == _thumbnailOrientation) return;
@@ -1332,9 +909,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 	//	a nil _items failed an assertion when validating the selection
 	if(!items) items = @[];
 	if(![_items isEqualToArray:items]) {
-#if !__has_feature(objc_arc)
-		[_items release];
-#endif
 		_items = [items copy];
 	}
 	[self _validateSelection];
@@ -1374,9 +948,6 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 {
 	NSUInteger i = PGBackgroundCount;
 	while(i--) {
-#if !__has_feature(objc_arc)
-		[PGBackgroundColors[i] release];
-#endif
 		PGBackgroundColors[i] = nil;
 	}
 	[self setNeedsDisplay:YES];
@@ -1386,31 +957,11 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 
 - (void)_validateSelection
 {
-#if __has_feature(objc_arc) && defined(SELECTION_IVAR_ORIGINAL_NSMUTABLESET)	//	[1]
-	for(id const selectedItem in [_selection copy])
-		if([_items indexOfObjectIdenticalTo:selectedItem] == NSNotFound)
-			[_selection removeObject:selectedItem];
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_NSSET)	//	[2]
-	NSMutableSet *s = [_selection mutableCopy];
-	for(id const selectedItem in _selection)
-		if([_items indexOfObjectIdenticalTo:selectedItem] == NSNotFound)
-			[s removeObject:selectedItem];
-
-	if(s.count != _selection.count)
-		_selection = s;
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)	//	[3]
-	RemoveAllNotInArray(_mutableSelection, _items);
-#elif __has_feature(objc_arc) && defined(SELECTION_IVAR_SPECIAL_NSMUTABLESET)	//	[4]
 	RemoveAllNotInArray((__bridge CFMutableSetRef) _mutableSelection, _items);	//	no heap usage
 	//	this version creates a temporary object on the heap:
 //	for(id const selectedItem in [_mutableSelection copy])
 //		if([_items indexOfObjectIdenticalTo:selectedItem] == NSNotFound)
 //			[_mutableSelection removeObject:selectedItem];
-#else	//	non-ARC (MMR)
-	for(id const selectedItem in [[_selection copy] autorelease])
-		if([_items indexOfObjectIdenticalTo:selectedItem] == NSNotFound)
-			[_selection removeObject:selectedItem];
-#endif
 
 	if([self _isItemSelected:_selectionAnchor]) return;
 	_selectionAnchor = nil;
@@ -1426,18 +977,10 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 - (NSColor *)_backgroundColorWithType:(PGBackgroundType)type
 {
 	if(PGBackgroundColors[type]) return PGBackgroundColors[type];
-#if __has_feature(objc_arc)
 	NSImage *const background = [[NSImage alloc] initWithSize:NSMakeSize(PGOuterTotalWidth, PGBackgroundHeight)];
-#else
-	NSImage *const background = [[[NSImage alloc] initWithSize:NSMakeSize(PGOuterTotalWidth, PGBackgroundHeight)] autorelease];
-#endif
 	[background lockFocus];
 
-#if __has_feature(objc_arc)
 	NSShadow *const shadow = [NSShadow new];
-#else
-	NSShadow *const shadow = [[[NSShadow alloc] init] autorelease];
-#endif
 	shadow.shadowOffset = NSMakeSize(0.0f, -2.0f);
 	shadow.shadowBlurRadius = 4.0f;
 	[shadow set];
@@ -1492,11 +1035,7 @@ SetEqualsSet(NSSet *const nsSet1, NSSet *const nsSet2) {
 	CGContextEndTransparencyLayer(imageContext);
 	[background unlockFocus];
 	NSColor *const color = [NSColor colorWithPatternImage:background];
-#if __has_feature(objc_arc)
 	PGBackgroundColors[type] = color;
-#else
-	PGBackgroundColors[type] = [color retain];
-#endif
 	return color;
 }
 
@@ -1556,17 +1095,9 @@ NSLog(@"view %p [%@], has window: %p [%@] \"%@\", is key %c, is 1st responder %c
 	[[self _backgroundColorWithType:PGBackground_NotSelected] set];
 	NSRectFillList(rects, count);
 
-#if __has_feature(objc_arc)
 	NSShadow *const nilShadow = [NSShadow new];
-#else
-	NSShadow *const nilShadow = [[[NSShadow alloc] init] autorelease];
-#endif
 	[nilShadow setShadowColor:nil];
-#if __has_feature(objc_arc)
 	NSShadow *const shadow = [NSShadow new];
-#else
-	NSShadow *const shadow = [[[NSShadow alloc] init] autorelease];
-#endif
 	shadow.shadowOffset = NSMakeSize(0.0f, -2.0f);
 	shadow.shadowBlurRadius = 4.0f;
 	[shadow set];
@@ -1657,18 +1188,10 @@ NSLog(@"view %p [%@], has window: %p [%@] \"%@\", is key %c, is 1st responder %c
 			static NSMutableDictionary *attributes = nil;
 			static CGFloat fontLineHeight = 0;
 			if(!attributes) {
-#if __has_feature(objc_arc)
 				NSMutableParagraphStyle *const style = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
-#else
-				NSMutableParagraphStyle *const style = [[[NSParagraphStyle defaultParagraphStyle] mutableCopy] autorelease];
-#endif
 				style.lineBreakMode = NSLineBreakByWordWrapping;
 				style.alignment = NSTextAlignmentCenter;
-#if __has_feature(objc_arc)
 				NSShadow *const textShadow = [NSShadow new];
-#else
-				NSShadow *const textShadow = [[[NSShadow alloc] init] autorelease];
-#endif
 				textShadow.shadowBlurRadius = 2.0f;
 				textShadow.shadowOffset = NSMakeSize(0.0f, -1.0f);
 				NSFont *font = [NSFont systemFontOfSize:11];
@@ -1687,13 +1210,8 @@ NSLog(@"view %p [%@], has window: %p [%@] \"%@\", is key %c, is 1st responder %c
 				textStorage = [[NSTextStorage alloc] init];
 				layoutManager = [[NSLayoutManager alloc] init];
 				textContainer = [[NSTextContainer alloc] init];
-#if __has_feature(objc_arc)
 				[layoutManager addTextContainer:textContainer];
 				[textStorage addLayoutManager:layoutManager];
-#else
-				[layoutManager addTextContainer:[textContainer autorelease]];
-				[textStorage addLayoutManager:[layoutManager autorelease]];
-#endif
 				textContainer.lineFragmentPadding = 0;
 			}
 
@@ -1942,16 +1460,6 @@ NSLog(@"view %p [%@], has window: %p [%@] \"%@\", is key %c, is 1st responder %c
 
 	[self PG_removeObserver];
 
-#if defined(SELECTION_IVAR_SPECIAL_CFMUTABLESET)
-	CFRelease(_mutableSelection);
-#endif
-
-#if !__has_feature(objc_arc)
-	[representedObject release];
-	[_items release];
-	[_selection release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - NSObject(NSKeyValueObserving)

@@ -31,12 +31,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 
 // Controllers
 @class PGDisplayController;
-#if !__has_feature(objc_arc)
-@class PGFullscreenController;
-@class PGInspectorPanelController;
-@class PGTimerPanelController;
-@class PGActivityPanelController;
-#endif
 
 //	general prefs pane
 extern NSString *const PGBackgroundColorSourceKey;	//	2023/08/17
@@ -138,40 +132,6 @@ typedef NS_ENUM(NSUInteger, PGImageScaleConstraint) {
 
 @interface PGDocumentController :
 	NSResponder <NSApplicationDelegate, NSMenuDelegate>
-#if !__has_feature(objc_arc)
-{
-	@private
-	IBOutlet NSMenu *orientationMenu;
-
-	IBOutlet NSMenuItem *toggleFullscreen;
-	IBOutlet NSMenuItem *zoomIn;
-	IBOutlet NSMenuItem *zoomOut;
-	IBOutlet NSMenuItem *scaleSliderItem;
-	IBOutlet NSSlider *scaleSlider;
-
-	IBOutlet NSMenuItem *pageMenuItem;
-	IBOutlet NSMenu *defaultPageMenu;
-
-	IBOutlet NSMenu *windowsMenu;
-	IBOutlet NSMenuItem *windowsMenuSeparator;
-	IBOutlet NSMenuItem *selectPreviousDocument;
-	IBOutlet NSMenuItem *selectNextDocument;
-
-	NSArray<PGDisplayableIdentifier*> *_recentDocumentIdentifiers;	//	2023/10/29 specified static type
-	BOOL _fullscreen;
-
-	PGDocument *_currentDocument;
-	NSMutableArray<__kindof PGDocument*> *_documents;	//	2023/10/29 specified static type
-	PGFullscreenController *_fullscreenController;
-	BOOL _inFullscreen;
-
-	PGInspectorPanelController *_inspectorPanel;
-	PGTimerPanelController *_timerPanel;
-	PGActivityPanelController *_activityPanel;
-
-//	NSMutableDictionary *_classesByExtension;	2023/10/29 not used; removed
-}
-#endif
 
 + (PGDocumentController *)sharedDocumentController;
 
@@ -201,8 +161,6 @@ typedef NS_ENUM(NSUInteger, PGImageScaleConstraint) {
 - (BOOL)performZoomOut;
 - (BOOL)performToggleFullscreen;
 
-#if __has_feature(objc_arc)
-
 @property (nonatomic, copy) NSArray<PGDisplayableIdentifier*> *recentDocumentIdentifiers;	//	2023/10/29 specified static type
 @property (readonly) NSUInteger maximumRecentDocumentCount;
 @property (readonly) PGDisplayController *displayControllerForNewDocument;
@@ -216,24 +174,6 @@ typedef NS_ENUM(NSUInteger, PGImageScaleConstraint) {
 @property (readonly, strong) IBOutlet NSMenu *defaultPageMenu;
 @property (nonatomic, weak) PGDocument *currentDocument;
 @property (readonly) BOOL pathFinderRunning;
-
-#else
-
-@property(copy, nonatomic) NSArray<PGDisplayableIdentifier*> *recentDocumentIdentifiers;	//	2023/10/29 specified static type
-@property(readonly) NSUInteger maximumRecentDocumentCount;
-@property(readonly) PGDisplayController *displayControllerForNewDocument;
-@property(assign, nonatomic, getter = isFullscreen) BOOL fullscreen;
-@property(readonly) BOOL canToggleFullscreen;
-@property(assign, nonatomic) BOOL usesEntireScreenWhenInFullScreen;	//	2023/08/14 added
-@property(readonly) BOOL canToggleUsesEntireScreenWhenInFullScreen;	//	2023/08/14 added
-@property(readonly, copy) NSArray *documents;
-@property(readonly) NSMenu *scaleMenu;
-@property(readonly) NSSlider *scaleSlider;
-@property(readonly) NSMenu *defaultPageMenu;
-@property(assign, nonatomic) PGDocument *currentDocument;
-@property(readonly) BOOL pathFinderRunning;
-
-#endif
 
 - (void)addDocument:(PGDocument *)document;
 - (void)removeDocument:(PGDocument *)document;

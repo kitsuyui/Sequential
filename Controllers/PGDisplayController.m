@@ -93,16 +93,11 @@ static inline NSSize PGConstrainSize(NSSize min, NSSize size, NSSize max)
 static
 void
 SetControlAttributedStringValue(NSControl *c, NSAttributedString *anObject) {
-#if __has_feature(objc_arc)
 	NSMutableAttributedString *const str = [anObject mutableCopy];
-#else
-	NSMutableAttributedString *const str = [[anObject mutableCopy] autorelease];
-#endif
 	[str addAttributes:[c.attributedStringValue attributesAtIndex:0 effectiveRange:NULL]
 				 range:NSMakeRange(0, str.length)];
 	c.attributedStringValue = str;
 }
-
 
 //	MARK: -
 
@@ -137,8 +132,6 @@ SetControlAttributedStringValue(NSControl *c, NSAttributedString *anObject) {
 @end
 
 //	MARK: -
-
-#if __has_feature(objc_arc)
 
 @interface PGDisplayController () <NSTextFieldDelegate>
 
@@ -257,27 +250,6 @@ SetControlAttributedStringValue(NSControl *c, NSAttributedString *anObject) {
 - (void)_offerToOpenBookmarkAlertDidEnd:(NSAlert *)alert returnCode:(NSInteger)returnCode bookmark:(PGBookmark *)bookmark;
 
 @end
-
-#else
-
-@interface PGDisplayController(Private) <NSTextFieldDelegate>
-
-- (void)_setClipViewBackground;
-- (void)_setImageView:(PGImageView *)aView;
-- (BOOL)_setActiveNode:(PGNode *)aNode;
-- (void)_readActiveNode;
-- (void)_readFinished;
-- (NSSize)_sizeForImageRep:(NSImageRep *)rep orientation:(PGOrientation)orientation;
-- (NSSize)_sizeForImageRep:(NSImageRep *)rep orientation:(PGOrientation)orientation scaleMode:(PGImageScaleMode)scaleMode factor:(float)factor;
-- (void)_updateImageViewSizeAllowAnimation:(BOOL)flag;
-- (void)_updateNodeIndex;
-- (void)_updateInfoPanelText;
-- (void)_setCopyAsDesktopPicturePanelDidEnd:(NSSavePanel *)savePanel returnCode:(NSInteger)returnCode contextInfo:(void *)contextInfo;
-- (void)_offerToOpenBookmarkAlertDidEnd:(NSAlert *)alert returnCode:(NSInteger)returnCode bookmark:(PGBookmark *)bookmark;
-
-@end
-
-#endif
 
 //	MARK: -
 
@@ -583,11 +555,7 @@ static void PGAddPageTransitionAnimation(CALayer *layer, NSString *keyPath, id f
 }
 - (IBAction)saveImagesTo:(id)sender
 {
-#if __has_feature(objc_arc)
 	[[[PGImageSaveAlert alloc] initWithRoot:self.activeDocument.node initialSelection:self.selectedNodes] beginSheetForWindow:self.windowForSheet];
-#else
-	[[[[PGImageSaveAlert alloc] initWithRoot:[[self activeDocument] node] initialSelection:[self selectedNodes]] autorelease] beginSheetForWindow:[self windowForSheet]];
-#endif
 }
 - (IBAction)setAsDesktopPicture:(id)sender
 {
@@ -710,22 +678,14 @@ PGFinderTagImage(NSColor *color)
 		case NSFindPanelActionNext:
 		case NSFindPanelActionPrevious:
 		{
-#if __has_feature(objc_arc)
 			NSArray *const terms = [_searchField.stringValue PG_searchTerms];
-#else
-			NSArray *const terms = [[searchField stringValue] PG_searchTerms];
-#endif
 			if(terms && terms.count && ![self tryToSetActiveNode:[self.activeNode.resourceAdapter sortedViewableNodeNext:[sender tag] == NSFindPanelActionNext matchSearchTerms:terms] forward:YES]) NSBeep();
 			break;
 		}
 		default:
 			NSBeep();
 	}
-#if __has_feature(objc_arc)
 	if(_findPanel.isKeyWindow) [_findPanel makeFirstResponder:_searchField];
-#else
-	if([_findPanel isKeyWindow]) [_findPanel makeFirstResponder:searchField];
-#endif
 }
 - (IBAction)hideFindPanel:(id)sender
 {
@@ -804,7 +764,6 @@ PGFinderTagImage(NSColor *color)
 }
 - (IBAction)resetRotation:(id)sender
 {
-#if __has_feature(objc_arc)
 	__weak PGClipView *cv = _clipView;
 	PGImageView *iv = _imageView;
 	[cv scrollCenterTo:[cv convertPoint:[iv rotateToDegrees:0
@@ -812,9 +771,6 @@ PGFinderTagImage(NSColor *color)
 																	fromView:cv]]
 							   fromView:iv]
 			 animation:PGNoAnimation];
-#else
-	[clipView scrollCenterTo:[clipView convertPoint:[_imageView rotateToDegrees:0 adjustingPoint:[_imageView convertPoint:[clipView center] fromView:clipView]] fromView:_imageView] animation:PGNoAnimation];
-#endif
 }
 - (IBAction)toggleAnimation:(id)sender
 {
@@ -1095,11 +1051,7 @@ PGFinderTagImage(NSColor *color)
 
 - (IBAction)reload:(id)sender
 {
-#if __has_feature(objc_arc)
 	[_reloadButton setEnabled:NO];
-#else
-	[reloadButton setEnabled:NO];
-#endif
 	[self.activeNode reload];
 	[self _readActiveNode];
 }
@@ -1115,10 +1067,6 @@ PGFinderTagImage(NSColor *color)
 
 //	MARK: - public API (properties)
 
-#if !__has_feature(objc_arc)
-@synthesize activeDocument = _activeDocument;
-@synthesize activeNode = _activeNode;
-#endif
 - (NSWindow *)windowForSheet
 {
 	return self.window;
@@ -1138,18 +1086,9 @@ PGFinderTagImage(NSColor *color)
 	NSSet *const selectedNodes = self.selectedNodes;
 	return selectedNodes.count == 1 ? [selectedNodes anyObject] : nil;
 }
-#if !__has_feature(objc_arc)
-@synthesize clipView;
-@synthesize initialLocation = _initialLocation;
-@synthesize reading = _reading;
-#endif
 - (BOOL)isDisplayingImage
 {
-#if __has_feature(objc_arc)
 	return _clipView.documentView == _imageView;
-#else
-	return [clipView documentView] == _imageView;
-#endif
 }
 - (BOOL)canShowInfo
 {
@@ -1203,11 +1142,7 @@ PGFinderTagImage(NSColor *color)
 }
 - (NSDate *)nextTimerFireDate
 {
-#if __has_feature(objc_arc)
 	return _nextTimerFireDate;
-#else
-	return [[_nextTimerFireDate retain] autorelease];
-#endif
 }
 - (BOOL)timerRunning
 {
@@ -1215,25 +1150,15 @@ PGFinderTagImage(NSColor *color)
 }
 - (void)setTimerRunning:(BOOL)run
 {
-#if !__has_feature(objc_arc)
-	[_nextTimerFireDate release];
-#endif
 	[_timer invalidate];
-#if !__has_feature(objc_arc)
-	[_timer release];
-#endif
 	if(run) {
 		_nextTimerFireDate = [[NSDate alloc] initWithTimeIntervalSinceNow:self.activeDocument.timerInterval];
-#if __has_feature(objc_arc)
 		_timer = [self PG_performSelector:@selector(advanceOnTimer)
 							   withObject:nil
 								 fireDate:_nextTimerFireDate
 								 interval:0.0f
 								  options:kNilOptions
 									 mode:NSDefaultRunLoopMode];
-#else
-		_timer = [[self PG_performSelector:@selector(advanceOnTimer) withObject:nil fireDate:_nextTimerFireDate interval:0.0f options:kNilOptions mode:NSDefaultRunLoopMode] retain];
-#endif
 	} else {
 		_nextTimerFireDate = nil;
 		_timer = nil;
@@ -1264,11 +1189,7 @@ PGFinderTagImage(NSColor *color)
 	if(document == _activeDocument) return NO;
 	if(_activeDocument) {
 		if(_reading) [_imageView setImageRep:nil orientation:PGUpright size:NSZeroSize];
-#if __has_feature(objc_arc)
 		[_activeDocument storeNode:self.activeNode imageView:_imageView offset:_clipView.pinLocationOffset query:_searchField.stringValue];
-#else
-		[_activeDocument storeNode:[self activeNode] imageView:_imageView offset:[clipView pinLocationOffset] query:[searchField stringValue]];
-#endif
 		[self _setImageView:nil];
 		[_activeDocument PG_removeObserver:self name:PGDocumentWillRemoveNodesNotification];
 		[_activeDocument PG_removeObserver:self name:PGDocumentSortedNodesDidChangeNotification];
@@ -1303,17 +1224,11 @@ PGFinderTagImage(NSColor *color)
 		//		invalid memory.
 		//	Solution: release the _thumbnailController.
 		if(_thumbnailController) {
-#if !__has_feature(objc_arc)
-			[_thumbnailController release];
-#endif
 			_thumbnailController	=	nil;	//	2023/08/21 required to be nil
 		}
 	}
 	if(flag && !document && _activeDocument) {
 		_activeDocument = nil;
-#if !__has_feature(objc_arc)
-		[[self retain] autorelease]; // Necessary if the find panel is open.
-#endif
 		[self.window close];
 		return YES;
 	}
@@ -1348,35 +1263,19 @@ PGFinderTagImage(NSColor *color)
 		[self _setImageView:view];
 		if(view.rep) {
 			[self _setActiveNode:node];
-#if __has_feature(objc_arc)
 			_clipView.documentView = view;
-#else
-			[clipView setDocumentView:view];
-#endif
 			[view setImageRep:view.rep
 				  orientation:view.orientation
 						 size:[self _sizeForImageRep:view.rep orientation:view.orientation]];
 			[self _updateAmbientBackground];	//	2026/10/28 added
-#if __has_feature(objc_arc)
 			[_clipView scrollPinLocationToOffset:offset animation:PGNoAnimation];
-#else
-			[clipView scrollPinLocationToOffset:offset animation:PGNoAnimation];
-#endif
 			[self _readFinished];
 		} else {
-#if __has_feature(objc_arc)
 			_clipView.documentView = view;
-#else
-			[clipView setDocumentView:view];
-#endif
 			[self setActiveNode:node forward:YES];
 		}
 		[self documentNodeIsViewableDidChange:nil]; // In case the node has become unviewable in the meantime.
-#if __has_feature(objc_arc)
 		_searchField.stringValue = query;
-#else
-		[searchField setStringValue:query];
-#endif
 
 		[self documentReadingDirectionDidChange:nil];
 		[self documentShowsInfoDidChange:nil];
@@ -1577,29 +1476,18 @@ PGFinderTagImage(NSColor *color)
 - (void)showLoadingIndicator
 {
 	if(_loadingGraphic) return;
-#if __has_feature(objc_arc)
 	_loadingGraphic = [PGLoadingGraphic loadingGraphic];
-#else
-	_loadingGraphic = [[PGLoadingGraphic loadingGraphic] retain];
-#endif
 	_loadingGraphic.progress = self.activeNode.resourceAdapter.activity.progress;
 	[_graphicPanel.contentView pushGraphic:_loadingGraphic window:self.window];
 }
 - (void)offerToOpenBookmark:(PGBookmark *)bookmark
 {
-#if __has_feature(objc_arc)
 	NSAlert *alert = [NSAlert new];
-#else
-	NSAlert *const alert = [NSAlert new];
-#endif
 	alert.messageText = [NSString stringWithFormat:NSLocalizedString(@"This document has a bookmark for the page %@.", @"Offer to resume from bookmark alert message text. %@ is replaced with the page name."), bookmark.fileIdentifier.displayName];
 	[alert setInformativeText:NSLocalizedString(@"If you don't resume from this page, the bookmark will be kept and you will start from the first page as usual.", @"Offer to resume from bookmark alert informative text.")];
 	[alert addButtonWithTitle:NSLocalizedString(@"Resume", @"Do resume from bookmark button.")].keyEquivalent = @"\r";
 	[alert addButtonWithTitle:NSLocalizedString(@"Don't Resume", @"Don't resume from bookmark button.")].keyEquivalent = @"\e";
 	NSWindow *const window = self.windowForSheet;
-#if !__has_feature(objc_arc)
-	[bookmark retain];
-#endif
 	if(window)
 	//	[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:@selector(_offerToOpenBookmarkAlertDidEnd:returnCode:bookmark:) contextInfo:bookmark];
 		[alert beginSheetModalForWindow:window completionHandler:^(NSModalResponse returnCode) {
@@ -1608,11 +1496,7 @@ PGFinderTagImage(NSColor *color)
 	//	 (void (^ _Nullable)(NSModalResponse returnCode))handler];
 	else {
 		[self _offerToOpenBookmarkAlertDidEnd:alert returnCode:[alert runModal] bookmark:bookmark];
-#if __has_feature(objc_arc)
 		alert = nil;
-#else
-		[alert release];
-#endif
 	}
 }
 - (void)advanceOnTimer
@@ -1723,18 +1607,13 @@ PGFinderTagImage(NSColor *color)
 	}
 	NSBitmapImageRep *const transitionSnapshot = [self _snapshotForPageTransition];	//	2026/10/28 added
 	if(!error) {
-#if __has_feature(objc_arc)
 		NSPoint const relativeCenter = _clipView.relativeCenter;
-#else
-		NSPoint const relativeCenter = [clipView relativeCenter];
-#endif
 		NSImageRep *const rep = aNotif.userInfo[PGImageRepKey];
 		//	2026/10/28 the composed spread is upright already
 		PGOrientation const orientation = _spreadComposed ? PGUpright : [self.activeNode.resourceAdapter orientationWithBase:YES];
 		[_imageView setImageRep:rep
 					orientation:orientation
 						   size:[self _sizeForImageRep:rep orientation:orientation]];
-#if __has_feature(objc_arc)
 		_clipView.documentView = _imageView;
 		if(PGPreserveLocation == _initialLocation)
 			[_clipView scrollRelativeCenterTo:relativeCenter animation:PGNoAnimation];
@@ -1748,17 +1627,8 @@ PGFinderTagImage(NSColor *color)
 			[self _playVideo];
 			[self _startKenBurnsIfAppropriate];
 		}
-#else
-		[clipView setDocumentView:_imageView];
-		if(PGPreserveLocation == _initialLocation)
-			[clipView scrollRelativeCenterTo:relativeCenter animation:PGNoAnimation];
-		else
-			[clipView scrollToLocation:_initialLocation animation:PGNoAnimation];
-		[[self window] makeFirstResponder:clipView];
-#endif
 	} else if(PGEqualObjects(error.domain, PGNodeErrorDomain)) switch(error.code) {
 		case PGGenericError:
-#if __has_feature(objc_arc)
 			SetControlAttributedStringValue(_errorLabel,
 				[_activeNode.resourceAdapter.dataProvider attributedString]);
 		//	[_errorLabel PG_setAttributedStringValue:[[[_activeNode resourceAdapter] dataProvider] attributedString]];
@@ -1766,30 +1636,13 @@ PGFinderTagImage(NSColor *color)
 			[_errorView setFrameSize:NSMakeSize(NSWidth(_errorView.frame), NSHeight(_errorView.frame) - NSHeight(_errorMessage.frame) + [_errorMessage.cell cellSizeForBounds:NSMakeRect(0.0f, 0.0f, NSWidth(_errorMessage.frame), CGFLOAT_MAX)].height)];
 			[_reloadButton setEnabled:YES];
 			_clipView.documentView = _errorView;
-#else
-			SetControlAttributedStringValue(errorLabel,
-				[_activeNode.resourceAdapter.dataProvider attributedString]);
-		//	[errorLabel PG_setAttributedStringValue:[[[_activeNode resourceAdapter] dataProvider] attributedString]];
-			[errorMessage setStringValue:[error localizedDescription]];
-			[errorView setFrameSize:NSMakeSize(NSWidth([errorView frame]), NSHeight([errorView frame]) - NSHeight([errorMessage frame]) + [[errorMessage cell] cellSizeForBounds:NSMakeRect(0.0f, 0.0f, NSWidth([errorMessage frame]), CGFLOAT_MAX)].height)];
-			[reloadButton setEnabled:YES];
-			[clipView setDocumentView:errorView];
-#endif
 			break;
 		case PGPasswordError:
-#if __has_feature(objc_arc)
 			SetControlAttributedStringValue(_passwordLabel,
 				[_activeNode.resourceAdapter.dataProvider attributedString]);
 		//	[_passwordLabel PG_setAttributedStringValue:[[[_activeNode resourceAdapter] dataProvider] attributedString]];
 			_passwordField.stringValue = @"";
 			_clipView.documentView = _passwordView;
-#else
-			SetControlAttributedStringValue(passwordLabel,
-				[_activeNode.resourceAdapter.dataProvider attributedString]);
-		//	[passwordLabel PG_setAttributedStringValue:[[[_activeNode resourceAdapter] dataProvider] attributedString]];
-			[passwordField setStringValue:@""];
-			[clipView setDocumentView:passwordView];
-#endif
 			break;
 	}
 	if(!_imageView.superview) [_imageView setImageRep:nil orientation:PGUpright size:NSZeroSize];
@@ -1970,9 +1823,6 @@ PGFinderTagImage(NSColor *color)
 		[_thumbnailController PG_removeObserver:self
 										   name:PGThumbnailControllerContentInsetDidChangeNotification];
 		[_thumbnailController fadeOut];
-#if !__has_feature(objc_arc)
-		[_thumbnailController release];
-#endif
 		_thumbnailController = nil;
 		[self thumbnailControllerContentInsetDidChange:nil];
 	}
@@ -2020,13 +1870,8 @@ PGFinderTagImage(NSColor *color)
 		inset = PGAddInsets(inset, thumbnailInset);
 		minSize.width += thumbnailInset.minX + thumbnailInset.maxX;
 	}
-#if __has_feature(objc_arc)
 	_clipView.boundsInset = inset;
 	[_clipView displayIfNeeded];
-#else
-	[clipView setBoundsInset:inset];
-	[clipView displayIfNeeded];
-#endif
 	_findPanel.frameInset = inset;
 	_graphicPanel.frameInset = inset;
 	[self _updateImageViewSizeAllowAnimation:NO];
@@ -2746,11 +2591,7 @@ PGFinderTagImage(NSColor *color)
 - (void)_setClipViewBackground {
 	NSColor *const clipViewBackgroundColor = [self
 		_clipViewBackgroundColorWhenFullScreen:self._isInAnyFullScreenMode];
-#if __has_feature(objc_arc)
 	_clipView.backgroundColor = clipViewBackgroundColor;
-#else
-	[clipView setBackgroundColor:clipViewBackgroundColor];
-#endif
 }
 
 - (void)_setImageView:(PGImageView *)aView
@@ -2758,12 +2599,7 @@ PGFinderTagImage(NSColor *color)
 	if(aView == _imageView) return;
 	[_imageView unbind:@"antialiasWhenUpscaling"];
 	[_imageView unbind:@"usesRoundedCorners"];
-#if __has_feature(objc_arc)
 	_imageView = aView;
-#else
-	[_imageView release];
-	_imageView = [aView retain];
-#endif
 	[_imageView bind:@"antialiasWhenUpscaling" toObject:[NSUserDefaults standardUserDefaults] withKeyPath:PGAntialiasWhenUpscalingKey options:nil];
 	[self documentAnimatesImagesDidChange:nil];
 }
@@ -2779,12 +2615,7 @@ PGFinderTagImage(NSColor *color)
 	_spreadFirstRep = nil;
 	_spreadShown = NO;
 	[self _setReadAheadNode:nil state:PGReadAheadNone];	//	2026/12/10 added
-#if __has_feature(objc_arc)
 	_activeNode = aNode;
-#else
-	[_activeNode release];
-	_activeNode = [aNode retain];
-#endif
 	[self _updateNodeIndex];
 	[self _updateInfoPanelText];
 
@@ -2822,9 +2653,6 @@ PGFinderTagImage(NSColor *color)
 	_reading = NO;
 	[self PG_cancelPreviousPerformRequestsWithSelector:@selector(showLoadingIndicator) object:nil];
 	[_graphicPanel.contentView popGraphicsOfType:PGSingleImageGraphic]; // Hide most alerts.
-#if !__has_feature(objc_arc)
-	[_loadingGraphic release];
-#endif
 	_loadingGraphic = nil;
 	[self PG_postNotificationName:PGDisplayControllerActiveNodeWasReadNotification];
 	//	2026/12/10 added: once the page is shown
@@ -2914,19 +2742,11 @@ PGFinderTagImage(NSColor *color)
 		BOOL const resIndependent = self.activeNode.resourceAdapter.resolutionIndependent;
 		NSSize const minSize = constraint != PGUpscaleOnly || resIndependent ? NSZeroSize : newSize;
 		NSSize const maxSize = constraint != PGDownscaleOnly || resIndependent ? NSMakeSize(CGFLOAT_MAX, CGFLOAT_MAX) : newSize;
-#if __has_feature(objc_arc)
 		NSRect const bounds = _clipView.insetBounds;
-#else
-		NSRect const bounds = [clipView insetBounds];
-#endif
 		CGFloat scaleX = NSWidth(bounds) / round(newSize.width);
 		CGFloat scaleY = NSHeight(bounds) / round(newSize.height);
 		if(PGAutomaticScale == scaleMode) {
-#if __has_feature(objc_arc)
 			NSSize const scrollMax = [_clipView maximumDistanceForScrollType:PGScrollByPage];
-#else
-			NSSize const scrollMax = [clipView maximumDistanceForScrollType:PGScrollByPage];
-#endif
 			if(scaleX > scaleY) scaleX = scaleY = MAX(scaleY, MIN(scaleX, (floor(newSize.height * scaleX / scrollMax.height + 0.3f) * scrollMax.height) / newSize.height));
 			else if(scaleX < scaleY) scaleX = scaleY = MAX(scaleX, MIN(scaleY, (floor(newSize.width * scaleY / scrollMax.width + 0.3f) * scrollMax.width) / newSize.width));
 		} else if(PGViewFitScale == scaleMode) scaleX = scaleY = MIN(scaleX, scaleY);
@@ -3047,10 +2867,6 @@ PGFinderTagImage(NSColor *color)
 }
 - (void)_offerToOpenBookmarkAlertDidEnd:(NSAlert *)alert returnCode:(NSInteger)returnCode bookmark:(PGBookmark *)bookmark
 {
-#if __has_feature(objc_arc)
-#else
-	[bookmark autorelease];
-#endif
 	if(NSAlertFirstButtonReturn == returnCode) [self.activeDocument openBookmark:bookmark];
 }
 
@@ -3069,45 +2885,24 @@ PGFinderTagImage(NSColor *color)
 - (void)windowDidLoad
 {
 	[super windowDidLoad];
-#if !__has_feature(objc_arc)
-	[passwordView retain];
-#endif
 
 //	[[self window] useOptimizedDrawing:YES];	2021/07/21 deprecated
 	[self.window setMinSize:PGWindowMinSize];
 
-#if __has_feature(objc_arc)
 	[_clipView setAcceptsFirstResponder:YES];
 	_clipView.cursor = [NSCursor openHandCursor];
 	[_clipView setPostsFrameChangedNotifications:YES];
 	[_clipView PG_addObserver:self selector:@selector(clipViewFrameDidChange:) name:NSViewFrameDidChangeNotification];
 	[_clipView PG_addObserver:self selector:@selector(clipViewBoundsDidChange:) name:PGClipViewBoundsDidChangeNotification];	//	2026/10/28 added
-#else
-	[clipView setAcceptsFirstResponder:YES];
-	NSImage *const cursorImage = [NSImage imageNamed:@"Cursor-Hand-Pointing"];
-	[clipView setCursor:cursorImage ? [[[NSCursor alloc] initWithImage:cursorImage hotSpot:NSMakePoint(5.0f, 0.0f)] autorelease] : [NSCursor pointingHandCursor]];
-	[clipView setPostsFrameChangedNotifications:YES];
-	[clipView PG_addObserver:self selector:@selector(clipViewFrameDidChange:) name:NSViewFrameDidChangeNotification];
-#endif
 
-#if __has_feature(objc_arc)
 	_findPanel = [[PGBezelPanel alloc] initWithContentView:_findView];
 	_findPanel.initialFirstResponder = _searchField;
-#else
-	_findPanel = [[PGBezelPanel alloc] initWithContentView:findView];
-	[_findPanel setInitialFirstResponder:searchField];
-#endif
 	_findPanel.delegate = self;
 	[_findPanel setAcceptsEvents:YES];
 	[_findPanel setCanBecomeKey:YES];
 
-#if __has_feature(objc_arc)
 	_goToPagePanel = [[PGBezelPanel alloc] initWithContentView:_goToPageView];
 	_goToPagePanel.initialFirstResponder = _pageNumberField;
-#else
-	_goToPagePanel = [[PGBezelPanel alloc] initWithContentView:goToPageView];
-	[_goToPagePanel setInitialFirstResponder:pageNumberField];
-#endif
 //	_goToPagePanel.delegate = self;
 	[_goToPagePanel setAcceptsEvents:YES];
 	[_goToPagePanel setCanBecomeKey:YES];
@@ -3143,11 +2938,7 @@ PGFinderTagImage(NSColor *color)
 	} else {
 		self.window.representedURL = URL;
 		NSButton *const docButton = [self.window standardWindowButton:NSWindowDocumentIconButton];
-#if __has_feature(objc_arc)
 		NSImage *const image = [identifier.icon copy];
-#else
-		NSImage *const image = [[[identifier icon] copy] autorelease];
-#endif
 		image.size = docButton.bounds.size;
 		[image recache];
 		docButton.image = image;
@@ -3162,11 +2953,7 @@ PGFinderTagImage(NSColor *color)
 //	[[self window] setTitle:title ? [title stringByAppendingString:titleDetails] : blank];
 	self.window.title = title ? title : blank;
 
-#if __has_feature(objc_arc)
 	NSMutableAttributedString *const menuLabel = [[identifier attributedStringWithAncestory:NO] mutableCopy];
-#else
-	NSMutableAttributedString *const menuLabel = [[[identifier attributedStringWithAncestory:NO] mutableCopy] autorelease];
-#endif
 	[menuLabel.mutableString appendString:titleDetails];
 	[[PGDocumentController sharedDocumentController] windowsMenuItemForDocument:self.activeDocument].attributedTitle = menuLabel;
 }
@@ -3189,13 +2976,8 @@ PGFinderTagImage(NSColor *color)
 	if((self = [super initWithWindowNibName:@"PGDocument"])) {
 		(void)self.window; // Just load the window so we don't have to worry about it.
 
-#if __has_feature(objc_arc)
 		_graphicPanel = [PGAlertView PG_bezelPanel];
 		_infoPanel = [PGInfoView PG_bezelPanel];
-#else
-		_graphicPanel = [[PGAlertView PG_bezelPanel] retain];
-		_infoPanel = [[PGInfoView PG_bezelPanel] retain];
-#endif
 		[self _updateInfoPanelText];
 
 		[[PGPreferenceWindowController sharedPrefController] PG_addObserver:self selector:@selector(prefControllerBackgroundPatternColorDidChange:) name:PGPreferenceWindowControllerBackgroundPatternColorDidChangeNotification];
@@ -3216,24 +2998,7 @@ PGFinderTagImage(NSColor *color)
 				  name:NSControlTextDidChangeNotification
 				object:_pageNumberField];
 
-#if !__has_feature(objc_arc)
-	[passwordView release];
-	[_activeNode release];
-	[_imageView release];	//	bugfix
-	[_graphicPanel release];
-	[_loadingGraphic release];
-	[_infoPanel release];
-	[_goToPagePanel release];
-	[_findPanel release];
-	[_findFieldEditor release];
-	[_thumbnailController release];
-	[_nextTimerFireDate release];
-#endif
 	[_timer invalidate];
-#if !__has_feature(objc_arc)
-	[_timer release];
-	[super dealloc];
-#endif
 }
 
 //	MARK: - NSObject(NSKeyValueObserving)
@@ -3476,11 +3241,7 @@ PGFinderTagImage(NSColor *color)
 {
 	BOOL wrote = NO;
 	[pboard declareTypes:@[] owner:nil];
-#if __has_feature(objc_arc)
 	if(_clipView.documentView == _imageView && [_imageView writeToPasteboard:pboard types:types]) wrote = YES;
-#else
-	if([clipView documentView] == _imageView && [_imageView writeToPasteboard:pboard types:types]) wrote = YES;
-#endif
 	if([self.activeNode writeToPasteboard:pboard types:types]) wrote = YES;
 	return wrote;
 }
@@ -3499,11 +3260,7 @@ PGFinderTagImage(NSColor *color)
 		[pboard declareTypes:@[NSPasteboardTypeURL] owner:nil];
 		[ident.URL writeToPasteboard:pboard];
 	}
-#if __has_feature(objc_arc)
 	NSImage *const image = [ident.icon copy];
-#else
-	NSImage *const image = [[[ident icon] copy] autorelease];
-#endif
 	NSPoint pt = PGOffsetPointByXY(dragImageLocation, 24 - image.size.width / 2,
 								   24 - image.size.height / 2);
 	//	OS X will start the drag image 16 pixels down and to the left of the button
@@ -3531,15 +3288,9 @@ PGFinderTagImage(NSColor *color)
 }
 - (void)windowDidBecomeKey:(NSNotification *)notification
 {
-#if __has_feature(objc_arc)
 	if(notification.object == _findPanel) [_findPanel makeFirstResponder:_searchField];
 	else if(notification.object == _goToPagePanel)
 		[_goToPagePanel makeFirstResponder:_pageNumberField];
-#else
-	if([notification object] == _findPanel) [_findPanel makeFirstResponder:searchField];
-	else if([notification object] == _goToPagePanel)
-		[_goToPagePanel makeFirstResponder:pageNumberField];
-#endif
 }
 - (void)windowDidResignKey:(NSNotification *)notification
 {
@@ -3657,7 +3408,6 @@ GetNotchHeight(NSScreen* screen) {
 	NSRect proposedFrame = screen.frame;
 	proposedFrame.size.height -= GetNotchHeight(screen);
 
-
 	[NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
 		context.duration = duration;
 
@@ -3666,13 +3416,8 @@ GetNotchHeight(NSScreen* screen) {
 		[self.thumbnailController parentWindowWillTransitionToScreenFrame:proposedFrame];
 
 		if(![self _usePreferredBackgroundColorWhenFullScreen])
-#if __has_feature(objc_arc)
 			_clipView.animator.backgroundColor =
 				[self _clipViewBackgroundColorWhenFullScreen:YES];
-#else
-			clipView.animator.backgroundColor =
-				[self _clipViewBackgroundColorWhenFullScreen:YES];
-#endif
 	} completionHandler:^{
 	//	[self.window setLevel:previousWindowLevel];
 
@@ -3730,13 +3475,8 @@ GetNotchHeight(NSScreen* screen) {
 		}
 
 		if(![self _usePreferredBackgroundColorWhenFullScreen])
-#if __has_feature(objc_arc)
 			_clipView.animator.backgroundColor =
 				[self _clipViewBackgroundColorWhenFullScreen:NO];
-#else
-			clipView.animator.backgroundColor =
-				[self _clipViewBackgroundColorWhenFullScreen:NO];
-#endif
 	} completionHandler:^{
 	//	[window setLevel:previousWindowLevel];
 		window.level = NSNormalWindowLevel;
@@ -3882,11 +3622,7 @@ GetNotchHeight(NSScreen* screen) {
 }
 - (void)clipView:(PGClipView *)sender rotateByDegrees:(CGFloat)amount
 {
-#if __has_feature(objc_arc)
 	[_clipView scrollCenterTo:[_clipView convertPoint:[_imageView rotateByDegrees:amount adjustingPoint:[_imageView convertPoint:_clipView.center fromView:_clipView]] fromView:_imageView] animation:PGNoAnimation];
-#else
-	[clipView scrollCenterTo:[clipView convertPoint:[_imageView rotateByDegrees:amount adjustingPoint:[_imageView convertPoint:[clipView center] fromView:clipView]] fromView:_imageView] animation:PGNoAnimation];
-#endif
 }
 - (void)clipViewGestureDidEnd:(PGClipView *)sender
 {

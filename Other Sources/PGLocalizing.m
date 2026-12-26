@@ -213,11 +213,7 @@ static BOOL (*PGNSBundleLoadNibFileExternalNameTableWithZone)(id, SEL, NSString 
 + (BOOL)loadNibFile:(NSString *)fileName externalNameTable:(NSDictionary *)context withZone:(NSZone *)zone
 {
 	if(!context[NSNibTopLevelObjects]) {
-#if __has_feature(objc_arc)
 		NSMutableDictionary *const dict = [context mutableCopy];
-#else
-		NSMutableDictionary *const dict = [[context mutableCopy] autorelease];
-#endif
 		dict[NSNibTopLevelObjects] = [NSMutableArray array];
 		context = dict;
 	}

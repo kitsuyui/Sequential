@@ -68,25 +68,10 @@ typedef NS_OPTIONS(NSUInteger, PGSortOrder) {
 };
 
 @interface PGPrefObject : NSObject
-#if !__has_feature(objc_arc)
-{
-	@private
-	BOOL _showsInfo;
-	BOOL _showsThumbnails;
-	PGReadingDirection _readingDirection;
-	PGImageScaleMode _imageScaleMode;
-	CGFloat _imageScaleFactor;
-	BOOL _animatesImages;
-	PGSortOrder _sortOrder;
-	NSTimeInterval _timerInterval;
-	PGOrientation _baseOrientation;
-}
-#endif
 
 + (id)globalPrefObject;
 + (NSArray *)imageScaleModes;
 
-#if __has_feature(objc_arc)
 @property (nonatomic, assign) BOOL showsInfo;
 @property (nonatomic, assign) BOOL showsThumbnails;
 @property (nonatomic, assign) PGReadingDirection readingDirection;
@@ -96,17 +81,6 @@ typedef NS_OPTIONS(NSUInteger, PGSortOrder) {
 @property (nonatomic, assign) PGSortOrder sortOrder;
 @property (nonatomic, assign) NSTimeInterval timerInterval;
 @property (nonatomic, assign) PGOrientation baseOrientation;
-#else
-@property(assign) BOOL showsInfo;
-@property(assign) BOOL showsThumbnails;
-@property(assign) PGReadingDirection readingDirection;
-@property(assign) PGImageScaleMode imageScaleMode;
-@property(assign) CGFloat imageScaleFactor;
-@property(assign) BOOL animatesImages;
-@property(assign) PGSortOrder sortOrder;
-@property(assign) NSTimeInterval timerInterval;
-@property(assign) PGOrientation baseOrientation;
-#endif
 
 - (void)setImageScaleFactor:(CGFloat)factor animate:(BOOL)flag;
 - (BOOL)isCurrentSortOrder:(PGSortOrder)order; // Ignores sort options.
