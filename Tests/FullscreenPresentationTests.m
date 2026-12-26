@@ -11,12 +11,26 @@
 - (void)_updatePresentationOnMainScreen:(BOOL)mainScreen dimOtherScreens:(BOOL)dim;
 @end
 
-// Focus changes settle on the next turn, including a handoff to the thumbnail panel.
-static void CheckAfterFocusChange(NSApplicationPresentationOptions expected)
+// A later timer checkpoint proves the zero-delay focus work was drained too.
+static void CheckAfterFocusChange(NSApplicationPresentationOptions expected, unsigned int line)
 {
-	[NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-	assert(NSApp.presentationOptions == expected);
+	__block BOOL checkpoint = NO;
+	[NSTimer scheduledTimerWithTimeInterval:0.001 repeats:NO block:^(NSTimer *timer) {
+		checkpoint = YES;
+	}];
+	NSDate *const deadline = [NSDate dateWithTimeIntervalSinceNow:3.0];
+	while((!checkpoint || NSApp.presentationOptions != expected) && deadline.timeIntervalSinceNow > 0.0)
+		@autoreleasepool {
+			[NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode
+							 beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+		}
+	if(!checkpoint || NSApp.presentationOptions != expected)
+		fprintf(stderr, "Fullscreen presentation timeout at line %u: observed=%lu expected=%lu checkpoint=%d\\n",
+			line, (unsigned long)NSApp.presentationOptions, (unsigned long)expected, checkpoint);
+	assert(checkpoint && NSApp.presentationOptions == expected);
 }
+
+#define CheckAfterFocusChange(expected) CheckAfterFocusChange((expected), __LINE__)
 
 static void CheckPresentation(NSApplicationPresentationOptions previous)
 {
