@@ -77,6 +77,11 @@ int main(int argc, const char **argv)
 		if(pdf) assert([image.rep isKindOfClass:NSPDFImageRep.class]);
 		[display changeImageScaleFactor:@(-1)];
 		assert(NSEqualSizes(image.size, NSMakeSize(1024, 512)));
+		[display clipView:display.clipView magnifyBy:250];
+		[display clipViewGestureDidEnd:display.clipView];
+		[image stopAnimatedSizeTransition];
+		assert(NSEqualSizes(image.bounds.size, NSMakeSize(1536, 768)));
+		assert(image.orientation == PGUpright && image.rotationInDegrees == 0);
 		[display changeImageScaleFactor:@0];
 		assert(NSEqualSizes(image.size, NSMakeSize(2048, 1024)));
 		NSMenuItem *rotate = [[NSMenuItem alloc] init];

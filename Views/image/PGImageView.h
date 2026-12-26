@@ -38,7 +38,6 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. */
 @property (nonatomic, assign) BOOL antialiasWhenUpscaling;
 @property (readonly) NSImageInterpolation interpolation;
 @property (nonatomic, assign) BOOL usesRoundedCorners;
-@property (nonatomic, assign) BOOL usesCaching;
 
 @property (readonly) BOOL canAnimateRep;
 @property (nonatomic, assign) BOOL animates;

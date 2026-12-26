@@ -53,24 +53,16 @@ static NSSize PGRoundedCornerSizes[4];
 @property (nonatomic, strong) NSImage *image;
 @property (nonatomic, assign) BOOL isPDF;
 @property (nonatomic, assign) NSUInteger numberOfFrames;
-//@property (nonatomic, assign) CGLayerRef _cacheLayer;		2023/10/16 removed; -setUsesCaching: is now a no-op
-@property (nonatomic, assign) BOOL awaitingUpdate;
 
 - (void)_runAnimationTimer;
 - (void)_animate;
-- (void)_invalidateCache;
-- (void)_cache;
-//	2023/10/16 replaced with -_drawImageWithFrame:
-//- (void)_drawImageWithFrame:(NSRect)aRect compositeCopy:(BOOL)compositeCopy rects:(NSRect const *)rects count:(NSUInteger)count;
 - (void)_drawImageWithFrame:(NSRect)aRect;
 @property(readonly) BOOL _shouldDrawRoundedCorners;
-- (BOOL)_needsToDrawRoundedCornersForImageRect:(NSRect)r rects:(NSRect const *)rects count:(NSUInteger)count;
 - (void)_getRoundedCornerRects:(NSRectArray)rects forRect:(NSRect)r;
 - (NSAffineTransform *)_transformWithRotationInDegrees:(CGFloat)val;
 - (BOOL)_setSize:(NSSize)size;
 - (void)_sizeTransitionOneFrame;
 - (void)_updateFrameSize;
-- (void)_update;
 @end
 
 //	MARK: -
@@ -129,7 +121,6 @@ static NSSize PGRoundedCornerSizes[4];
 {
 	if(flag == _antialiasWhenUpscaling) return;
 	_antialiasWhenUpscaling = flag;
-	[self _invalidateCache];
 	[self setNeedsDisplay:YES];
 }
 - (NSImageInterpolation)interpolation
@@ -150,17 +141,7 @@ static NSSize PGRoundedCornerSizes[4];
 {
 	if(flag == _usesRoundedCorners) return;
 	_usesRoundedCorners = flag;
-	[self _invalidateCache];
 	[self setNeedsDisplay:YES];
-}
-- (void)setUsesCaching:(BOOL)flag
-{
-	if(flag == _usesCaching) return;
-	_usesCaching = flag;
-
-	//	2023/10/16 since caching is no longer done, do nothing
-//	if(flag) [self setNeedsDisplay:YES];
-//	else [self _invalidateCache];
 }
 
 //	MARK: -
@@ -173,8 +154,7 @@ static NSSize PGRoundedCornerSizes[4];
 {
 	if(flag == _animates) return;
 	_animates = flag;
-	if(flag) [self _invalidateCache];
-	else if(self.antialiasWhenUpscaling) [self setNeedsDisplay:YES];
+	if(!flag && self.antialiasWhenUpscaling) [self setNeedsDisplay:YES];
 	[self _runAnimationTimer];
 }
 - (BOOL)isPaused
@@ -195,7 +175,6 @@ static NSSize PGRoundedCornerSizes[4];
 
 - (void)setImageRep:(NSImageRep *)rep orientation:(PGOrientation)orientation size:(NSSize)size
 {
-	[self _invalidateCache];
 	[self setNeedsDisplay:YES];
 
 	//	rep equality is not sufficient: this method is called with the same rep but different
@@ -319,102 +298,9 @@ static NSSize PGRoundedCornerSizes[4];
 	[self setNeedsDisplay:YES];
 	[self _runAnimationTimer];
 }
-- (void)_invalidateCache
-{
-//	CGLayerRelease(_cacheLayer);	2023/10/16 removed
-//	_cacheLayer = NULL;
-}
-- (void)_cache
-{
-	if(//_cacheLayer ||	2023/10/16 removed
-		!_rep || (self.canAnimateRep && self.animates) || !self.usesCaching || self.inLiveResize || _sizeTransitionTimer) return;
-	NSString *const runLoopMode = [NSRunLoop currentRunLoop].currentMode;
-	if(!runLoopMode || PGEqualObjects(runLoopMode, NSEventTrackingRunLoopMode)) {
-		if(!_awaitingUpdate) [self performSelector:@selector(_update) withObject:nil afterDelay:0.0f inModes:@[NSDefaultRunLoopMode]];
-		_awaitingUpdate = YES;
-		return;
-	}
-/*	2023/10/16 removed
-#if 1
-	NSGraphicsContext *const oldContext = [NSGraphicsContext currentContext];
-	CGLayerRef const layer = CGLayerCreateWithContext(oldContext.CGContext,
-									NSSizeToCGSize(_immediateSize), NULL);
-#else
-	CGContextRef const windowContext = [[[self window] graphicsContext] CGContext];
-	NSParameterAssert(windowContext);
-	CGLayerRef const layer = CGLayerCreateWithContext(windowContext, NSSizeToCGSize(_immediateSize), NULL);
-	NSGraphicsContext *const oldContext = [NSGraphicsContext currentContext];
-#endif
-	NSGraphicsContext *const layerContext = [NSGraphicsContext graphicsContextWithCGContext:CGLayerGetContext(layer) flipped:[self isFlipped]];
-	[NSGraphicsContext setCurrentContext:layerContext];
-	NSRect const b = (NSRect){NSZeroPoint, _immediateSize};
-	[self _drawImageWithFrame:b compositeCopy:YES rects:NULL count:0];
-	[layerContext flushGraphics];
-	[NSGraphicsContext setCurrentContext:oldContext];
-	_cacheLayer = layer;	*/
-}
-/*	2023/10/16 replaced by -_drawImageWithFrame:
-- (void)_drawImageWithFrame:(NSRect)aRect compositeCopy:(BOOL)compositeCopy rects:(NSRect const *)rects count:(NSUInteger)count
-{
-	BOOL const roundedCorners = [self _needsToDrawRoundedCornersForImageRect:aRect rects:rects count:count];
-	BOOL const useTransparencyLayer = roundedCorners && !compositeCopy;
-	CGContextRef const context = [[NSGraphicsContext currentContext] CGContext];
-	if(useTransparencyLayer) CGContextBeginTransparencyLayer(context, NULL);
-
-	if(_isPDF) {
-		[[NSColor whiteColor] set];
-		if(rects) NSRectFillList(rects, count);
-		else NSRectFill(aRect);
-	}
-//	NSSize const actualSize = NSMakeSize([_rep pixelsWide], [_rep pixelsHigh]);
-//	NSSize const s = NSMakeSize(actualSize.width / _immediateSize.width, actualSize.height / _immediateSize.height);
-
-	NSRect r = aRect;
-	NSAffineTransform *transform = nil;
-	if(PGUpright != _orientation) {
-		transform = [NSAffineTransform PG_transformWithRect:&r orientation:_orientation];
-		[transform concat];
-	}
-	NSCompositingOperation const op = !_isPDF && (compositeCopy || [_rep isOpaque]) ? NSCompositingOperationCopy : NSCompositingOperationSourceOver;
-	NSDictionary *const hints = @{NSImageHintInterpolation: [NSNumber numberWithUnsignedLong:[self interpolation]]};
-	if(rects && PGUpright == _orientation) {
-		NSInteger i = count;
-		while(i--)
-			[_image drawInRect:rects[i]
-					  fromRect:NSMakeRect(NSMinX(rects[i]) * s.width, NSMinY(rects[i]) * s.height, NSWidth(rects[i]) * s.width, NSHeight(rects[i]) * s.height)
-					 operation:op
-					  fraction:1.0f
-				respectFlipped:YES
-						 hints:hints];
-	} else
-		[_image drawInRect:r
-				  fromRect:NSZeroRect
-				 operation:op
-				  fraction:1.0f
-			respectFlipped:YES
-					 hints:hints];
-	if(roundedCorners) {
-		NSUInteger i;
-		NSRect corners[4];
-		[self _getRoundedCornerRects:corners forRect:r];
-		for(i = 0; i < 4; i++)
-			[PGRoundedCornerImages[i] drawAtPoint:corners[i].origin
-										 fromRect:NSZeroRect
-										operation:NSCompositingOperationDestinationOut
-										 fraction:1];
-	}
-
-	if(transform) {
-		[transform invert];
-		[transform concat];
-	}
-
-	if(useTransparencyLayer) CGContextEndTransparencyLayer(context);
-}
- */
 - (void)_drawImageWithFrame:(NSRect)aRect
 {
-	BOOL const roundedCorners = [self _needsToDrawRoundedCornersForImageRect:aRect rects:NULL count:0];
+	BOOL const roundedCorners = self._shouldDrawRoundedCorners;
 	BOOL const useTransparencyLayer = roundedCorners;
 	CGContextRef const context = useTransparencyLayer ? [NSGraphicsContext currentContext].CGContext : NULL;
 	if(useTransparencyLayer)
@@ -463,16 +349,6 @@ static NSSize PGRoundedCornerSizes[4];
 {
 	return _usesRoundedCorners && _immediateSize.width > 64.0f && _immediateSize.height > 64.0f;
 }
-- (BOOL)_needsToDrawRoundedCornersForImageRect:(NSRect)r rects:(NSRect const *)rects count:(NSUInteger)count
-{
-	if(!self._shouldDrawRoundedCorners) return NO;
-	if(!rects) return YES;
-	NSRect corners[4];
-	[self _getRoundedCornerRects:corners forRect:r];
-	NSUInteger i, j;
-	for(i = 0; i < count; i++) for(j = 0; j < 4; j++) if(NSIntersectsRect(rects[i], corners[j])) return YES;
-	return NO;
-}
 - (void)_getRoundedCornerRects:(NSRectArray)rects forRect:(NSRect)r
 {
 	NSParameterAssert(rects);
@@ -511,12 +387,6 @@ static NSSize PGRoundedCornerSizes[4];
 	if(r) s = NSMakeSize(ceil(fabs(cosf(r)) * s.width + fabs(sinf(r)) * s.height), ceil(fabs(cosf(r)) * s.height + fabs(sinf(r)) * s.width));
 	if(NSEqualSizes(s, self.frame.size)) return;
 	[super setFrameSize:s];
-	[self _invalidateCache];
-}
-- (void)_update
-{
-	_awaitingUpdate = NO;
-	[self setNeedsDisplay:YES];
 }
 
 //	MARK: - NSView
@@ -525,9 +395,6 @@ static NSSize PGRoundedCornerSizes[4];
 {
 	if((self = [super initWithFrame:aRect])) {
 		_image = [[NSImage alloc] init];
-		//	2023/10/16 with the removal of caching, the cache mode is now set in -setImageRep:orientation:size:
-	//	[_image setCacheMode:NSImageCacheNever]; // We do our own caching.
-		_usesCaching = YES;
 		_antialiasWhenUpscaling = YES;
 		_usesRoundedCorners = YES;
 		[NSApp PG_addObserver:self selector:@selector(appDidHide:) name:NSApplicationDidHideNotification];
@@ -538,7 +405,7 @@ static NSSize PGRoundedCornerSizes[4];
 
 - (BOOL)wantsDefaultClipping
 {
-	return NO;	//	return !!_cacheLayer;	2023/10/16 removed
+	return NO;
 }
 - (BOOL)isOpaque
 {
@@ -558,29 +425,9 @@ static NSSize PGRoundedCornerSizes[4];
 		[[self _transformWithRotationInDegrees:deg] concat];
 	}
 
-	//	2023/10/16 with no caching, a simpler drawing function is now used;
-	//	the image is drawn as directly as possible to produce the best possible
-	//	visual quality. Caching was removed because:
-	//	* for PDFs, a lower resolution image was rendered on high-DPI displays,
-	//	* for non-PDFs, it has no visual or performance benefits (AppKit is now
-	//		optimised well for high-DPI screens and performance).
+	// Draw directly so PDFs retain their resolution on high-density displays.
 	[self _drawImageWithFrame:imageRect];
-/*	//	2023/10/16 removed caching
-	[self _cache];
-	if(_cacheLayer)
-		CGContextDrawLayerAtPoint(NSGraphicsContext.currentContext.CGContext,
-							NSPointToCGPoint(imageRect.origin), _cacheLayer);
-	else {
-		NSInteger count = 0;
-		NSRect const *rects = NULL;
-		if(!deg) [self getRectsBeingDrawn:&rects count:&count];
-		[self _drawImageWithFrame:imageRect compositeCopy:NO rects:rects count:count];
-	}	*/
 #if PGDebugDrawingModes
-	//	2023/10/16 removed
-//	[(_cacheLayer ? [NSColor redColor] : [NSColor greenColor]) set];
-//	NSFrameRect(NSInsetRect(imageRect, 0.5f, 0.5f)); // Outer-most frame: Cached
-
 	[([self isOpaque] ? [NSColor redColor] : [NSColor greenColor]) set];
 	NSFrameRect(NSInsetRect(imageRect, 2.5f, 2.5f)); // Next-inner frame: View opaque
 
@@ -604,20 +451,10 @@ static NSSize PGRoundedCornerSizes[4];
 {
 	PGAssertNotReached(@"-[PGImageView setFrameSize:] should not be invoked directly. Use -setSize: instead.");
 }
-- (void)viewWillStartLiveResize
-{
-	[super viewWillStartLiveResize];
-	[self _invalidateCache];
-}
 - (void)viewDidEndLiveResize
 {
 	[super viewDidEndLiveResize];
 	[self setNeedsDisplay:YES];
-}
-- (void)viewWillMoveToWindow:(NSWindow *)aWindow
-{
-	[super viewWillMoveToWindow:aWindow];
-	[self _invalidateCache];
 }
 
 //	MARK: - NSView(PGClipViewAdditions)
@@ -647,7 +484,6 @@ static NSSize PGRoundedCornerSizes[4];
 	[self unbind:@"usesRoundedCorners"];
 	[self setImageRep:nil orientation:PGUpright size:NSZeroSize];
 	NSParameterAssert(!_rep);
-	[self _invalidateCache];
 	[self setAnimates:NO];
 }
 
