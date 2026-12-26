@@ -280,7 +280,9 @@ PGNodeMenuDelegate(void)
 			break;	//	by name
 		}
 	}
-	return (NSOrderedSame == r ? [self.identifier.displayName PG_localizedCaseInsensitiveNumericCompare:node.identifier.displayName] : r) * d; // If the actual sort order doesn't produce a distinct ordering, then sort by name too.
+	// Match Finder and the archive cover when sorting by name or breaking ties.
+	if(r == NSOrderedSame) r = [self.identifier.displayName localizedStandardCompare:node.identifier.displayName];
+	return r * d;
 }
 - (BOOL)writeToPasteboard:(NSPasteboard *)pboard types:(NSArray *)types
 {

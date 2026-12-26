@@ -116,7 +116,6 @@ extern OSType PGOSTypeFromString(NSString *);
 
 @interface NSString(PGFoundationAdditions)
 
-- (NSComparisonResult)PG_localizedCaseInsensitiveNumericCompare:(NSString *)aString;
 - (NSString *)PG_stringByReplacingOccurrencesOfCharactersInSet:(NSCharacterSet *)set
 													withString:(NSString *)replacement;
 

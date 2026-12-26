@@ -7,6 +7,8 @@ It requires macOS 27 and Xcode 27 or later.
 
 ## Local changes
 
+- Page names use Finder ordering, including ties when sorting by size or date.
+  For example, `1.bmp` precedes `01.bmp`, then `001.bmp`, `2.bmp` and `10.bmp`.
 - Finder activation uses AppKit. The app no longer requests Apple Events
   automation access. File operations, tags and mounted volumes still use
   the current user's file access. App Sandbox is not enabled.

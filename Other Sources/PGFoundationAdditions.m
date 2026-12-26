@@ -273,29 +273,6 @@ OSType PGOSTypeFromString(NSString *str)
 //	MARK: -
 @implementation NSString(PGFoundationAdditions)
 
-- (NSComparisonResult)PG_localizedCaseInsensitiveNumericCompare:(NSString *)aString
-{
-	static UniChar *str1 = NULL;
-	static UniChar *str2 = NULL;
-	static UniCharCount max1 = 0;
-	static UniCharCount max2 = 0;
-	UniCharCount const length1 = self.length, length2 = aString.length;
-	if(!length1 && !length2) return NSOrderedSame;
-	if(max1 < length1) {
-		max1 = length1;
-		str1 = str1 ? realloc(str1, max1 * sizeof(UniChar)) : malloc(max1 * sizeof(UniChar));
-	}
-	if(max2 < length2) {
-		max2 = length2;
-		str2 = str2 ? realloc(str2, max2 * sizeof(UniChar)) : malloc(max2 * sizeof(UniChar));
-	}
-	NSAssert(str1 && str2, @"Couldn't allocate.");
-	[self getCharacters:str1];
-	[aString getCharacters:str2];
-	SInt32 result = NSOrderedSame;
-	(void)UCCompareTextDefault(kUCCollateComposeInsensitiveMask | kUCCollateWidthInsensitiveMask | kUCCollateCaseInsensitiveMask | kUCCollateDigitsOverrideMask | kUCCollateDigitsAsNumberMask | kUCCollatePunctuationSignificantMask, str1, length1, str2, length2, NULL, &result);
-	return (NSComparisonResult)result;
-}
 - (NSString *)PG_stringByReplacingOccurrencesOfCharactersInSet:(NSCharacterSet *)set withString:(NSString *)replacement
 {
 	NSMutableString *const result = [NSMutableString string];
