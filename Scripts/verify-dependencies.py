@@ -9,7 +9,7 @@ from pathlib import Path
 # See README.md for the scope of the local patch.
 PINS = {
     "UniversalDetector": "bf94458dac96c0894d170a7318ea6d7448c0e04ec114bcd0b17e5ca15aac48ea",
-    "XADMaster": "86757eb030f726063fc78a9f76e64fcbc79d6fc248fe75c57d5c967691bd3684",
+    "XADMaster": "40b796f9e87d9c6a8995cfbc38a314216a6bc67b07dcc4ff84b1ba4bd275ec90",
 }
 
 

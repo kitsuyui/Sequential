@@ -198,68 +198,12 @@
 			remoteGlobalIDString = 1B0DDCAB0A2D0AD10009B697;
 			remoteInfo = DetectorTest;
 		};
-		F1E534FB26AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 8DC2EF5B0486A6940098B216;
-			remoteInfo = XADMaster;
-		};
 		F1E534FD26AD801F0057A129 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = 1B34A97511C2FD0500396C26;
 			remoteInfo = libXADMaster.a;
-		};
-		F1E534FF26AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 1B91CD5E11D97E7C0081E40A;
-			remoteInfo = libXADMaster.win.a;
-		};
-		F1E5350126AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 1B467B0115CD9A73001AB1DD;
-			remoteInfo = libXADMaster.ios.a;
-		};
-		F1E5350326AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 1B23DDC01185EBA300620319;
-			remoteInfo = unar;
-		};
-		F1E5350526AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 1B91D18F11E1677B0081E40A;
-			remoteInfo = lsar;
-		};
-		F1E5350726AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 1B91CDAC11D981E20081E40A;
-			remoteInfo = unar.exe;
-		};
-		F1E5350926AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 1B91D2EE11E694860081E40A;
-			remoteInfo = lsar.exe;
-		};
-		F1E5350B26AD801F0057A129 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 0E20FCC6109652CE007EE24A /* XADMaster.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 73DA3465206B6BF1006ADB42;
-			remoteInfo = XADMasterTests;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -979,15 +923,7 @@
 		F1E534EF26AD801F0057A129 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				F1E534FC26AD801F0057A129 /* XADMaster.framework */,
 				F1E534FE26AD801F0057A129 /* libXADMaster.a */,
-				F1E5350026AD801F0057A129 /* libXADMaster.win.a */,
-				F1E5350226AD801F0057A129 /* libXADMaster.ios.a */,
-				F1E5350426AD801F0057A129 /* unar */,
-				F1E5350626AD801F0057A129 /* lsar */,
-				F1E5350826AD801F0057A129 /* unar.exe */,
-				F1E5350A26AD801F0057A129 /* lsar.exe */,
-				F1E5350C26AD801F0057A129 /* XADMasterTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -1117,67 +1053,11 @@
 			remoteRef = F1601B8E26D2C8380012FD2B /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
-		F1E534FC26AD801F0057A129 /* XADMaster.framework */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.framework;
-			path = XADMaster.framework;
-			remoteRef = F1E534FB26AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
 		F1E534FE26AD801F0057A129 /* libXADMaster.a */ = {
 			isa = PBXReferenceProxy;
 			fileType = archive.ar;
 			path = libXADMaster.a;
 			remoteRef = F1E534FD26AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350026AD801F0057A129 /* libXADMaster.win.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libXADMaster.win.a;
-			remoteRef = F1E534FF26AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350226AD801F0057A129 /* libXADMaster.ios.a */ = {
-			isa = PBXReferenceProxy;
-			fileType = archive.ar;
-			path = libXADMaster.ios.a;
-			remoteRef = F1E5350126AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350426AD801F0057A129 /* unar */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = unar;
-			remoteRef = F1E5350326AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350626AD801F0057A129 /* lsar */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = lsar;
-			remoteRef = F1E5350526AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350826AD801F0057A129 /* unar.exe */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = unar.exe;
-			remoteRef = F1E5350726AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350A26AD801F0057A129 /* lsar.exe */ = {
-			isa = PBXReferenceProxy;
-			fileType = "compiled.mach-o.executable";
-			path = lsar.exe;
-			remoteRef = F1E5350926AD801F0057A129 /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		F1E5350C26AD801F0057A129 /* XADMasterTests.xctest */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.cfbundle;
-			path = XADMasterTests.xctest;
-			remoteRef = F1E5350B26AD801F0057A129 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 /* End PBXReferenceProxy section */

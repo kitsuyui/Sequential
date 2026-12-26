@@ -4,7 +4,13 @@ set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 cd "$(dirname "$0")/.."
 python3 -I Scripts/verify-dependencies.py
-plutil -lint Info.plist Sequential.xcodeproj/project.pbxproj
+projects=(Sequential.xcodeproj/project.pbxproj Dependencies/XADMaster/XADMaster.xcodeproj/project.pbxproj)
+plutil -lint Info.plist "${projects[@]}"
+# The linked app alone cannot reveal a Carbon dependency in an unused target.
+if grep -F 'Carbon.framework' "${projects[@]}" >&2; then
+    echo 'Unexpected Carbon framework reference in an Xcode project' >&2
+    exit 1
+fi
 
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/sequential-check.XXXXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
