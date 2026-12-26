@@ -2788,44 +2788,28 @@ PGFinderTagImage(NSColor *color)
 			accessoryTextField.stringValue = [NSString stringWithFormat:@"%lu/%lu", (unsigned long)_displayImageIndex + 1, (unsigned long)nodeCount];
 	}
 
-	//	2023/10/01 the Info window now shows the display progress
-	//	within a single folder/container
 	if(anra.isContainer) {
-		//	this never executes because anra is never a container
 		infoView.currentFolderCount = infoView.currentFolderIndex = 0;
-	} else {
-		PGContainerAdapter *const parent = anra.containerAdapter;
-		if(!parent || !parent.isContainer)
-			return;
+		return;
+	}
+	PGContainerAdapter *const parent = anra.containerAdapter;
+	if(!parent.isContainer) return;
 
-		@autoreleasepool {
-			//	don't count non-viewable nodes (non-images) when a folder's progress is being determined
-			//	TODO: ?should this be cached?
-			NSInteger childIndex = NSNotFound;
-			NSMutableArray<PGNode*> *const children = [NSMutableArray arrayWithArray:parent.sortedChildren];
-			NSMutableIndexSet *const indexes = [NSMutableIndexSet indexSet];
-			NSUInteger i = 0;
-
-			for(PGNode *node in children) {
-				if(!node.isViewable)
-					[indexes addIndex:i];
-				else if(an == node) {
-					NSAssert(NSNotFound == childIndex, @"");
-
-					//	the index after non-viewables are removed from children
-					childIndex = i - indexes.count;
-				}
-
-				++i;
+	// The folder marker counts only viewable direct children in display order.
+	@autoreleasepool {
+		NSUInteger folderIndex = NSNotFound;
+		NSUInteger folderCount = 0;
+		for(PGNode *node in parent.sortedChildren) {
+			if(!node.isViewable) continue;
+			if(node == an) {
+				NSAssert(folderIndex == NSNotFound, @"");
+				folderIndex = folderCount;
 			}
-			if(0 != indexes.count)
-				[children removeObjectsAtIndexes:indexes];
-			NSAssert(NSNotFound != childIndex || 0 == [children count], @"");
-
-			NSUInteger const childCount = children.count;
-			infoView.currentFolderCount = childCount;
-			infoView.currentFolderIndex = childIndex;
+			++folderCount;
 		}
+		NSAssert(folderIndex != NSNotFound || folderCount == 0, @"");
+		infoView.currentFolderCount = folderCount;
+		infoView.currentFolderIndex = folderIndex;
 	}
 }
 - (void)_updateInfoPanelText

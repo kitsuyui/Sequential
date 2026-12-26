@@ -22,3 +22,13 @@ with zipfile.ZipFile(root / "pages.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
         page = pages / f"{i + 1}.bmp"
         page.write_bytes(header + bytes([i * 40, 150, 42]) * (width * height))
         archive.write(page, page.name)
+
+with zipfile.ZipFile(root / "mixed.cbz", "w", zipfile.ZIP_DEFLATED) as archive:
+    archive.writestr("00.txt", "Non-image before the first page")
+    archive.write(pages / "1.bmp", "01.bmp")
+    archive.write(pages / "2.bmp", "02/01.bmp")
+    archive.writestr("02/02.txt", "Non-image inside a folder")
+    archive.write(pages / "3.bmp", "02/03.bmp")
+    archive.write(pages / "4.bmp", "03.bmp")
+    archive.writestr("04.txt", "Non-image between pages")
+    archive.write(pages / "5.bmp", "05.bmp")
