@@ -4,6 +4,7 @@
 #import "PGResourceIdentifier.h"
 #import "PGResourceAdapter.h"
 #import "PGContainerAdapter.h"
+#import "PGInfoView.h"
 #import "image/PGImageView.h"
 #include <assert.h>
 
@@ -40,6 +41,26 @@ static void checkSelection(PGDisplayController *display, PGNode *page)
 		assert(((NSPDFImageRep *)view.rep).currentPage == page.identifier.index);
 }
 
+static void checkFolderProgress(PGDisplayController *display)
+{
+	// Each row gives the folder position and count for one page in document order.
+	static const struct { NSUInteger index, count; } positions[] = {
+		{ 0, 3 }, { 0, 2 }, { 1, 2 }, { 1, 3 }, { 2, 3 }
+	};
+	NSUInteger const last = sizeof(positions) / sizeof(positions[0]) - 1;
+	PGInfoView *info = [display valueForKeyPath:@"infoPanel.contentView"];
+	assert([info isKindOfClass:PGInfoView.class]);
+	for(NSUInteger step = 0; step <= last * 2; ++step) {
+		if(step > last) [display previousPage:nil];
+		else if(step) [display nextPage:nil];
+		checkSelection(display, display.activeNode);
+		NSUInteger const page = step <= last ? step : last * 2 - step;
+		assert(info.index == page);
+		assert(info.currentFolderIndex == positions[page].index);
+		assert(info.currentFolderCount == positions[page].count);
+	}
+}
+
 int main(int argc, const char **argv)
 {
 	@autoreleasepool {
@@ -52,11 +73,20 @@ int main(int argc, const char **argv)
 		document.baseOrientation = PGUpright;
 		document.showsInfo = NO;
 		document.showsThumbnails = NO;
-		NSArray<PGNode *> *pages = [(PGContainerAdapter *)document.node.resourceAdapter sortedChildren];
-		assert(pages.count == 6);
+		BOOL const mixed = [url.lastPathComponent isEqualToString:@"mixed.cbz"];
+		if(mixed) document.sortOrder = PGSortByName;
 		PGDisplayController *display = [[PGDisplayController alloc] init];
 		assert(display.window && !display.window.visible && display.clipView);
 		document.displayController = display;
+		if(mixed) {
+			checkFolderProgress(display);
+			assert(!display.window.visible);
+			document.displayController = nil;
+			puts("Document and folder progress passed across nested pages in both directions");
+			return 0;
+		}
+		NSArray<PGNode *> *pages = [(PGContainerAdapter *)document.node.resourceAdapter sortedChildren];
+		assert(pages.count == 6);
 		checkSelection(display, pages.firstObject);
 		for(PGReadingDirection direction = PGReadingDirectionLeftToRight; direction <= PGReadingDirectionRightToLeft; ++direction) {
 			NSMenuItem *item = [[NSMenuItem alloc] init];

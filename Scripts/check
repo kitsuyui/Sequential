@@ -66,6 +66,7 @@ compile_appkit_test Tests/ViewerInteractionTests.m Sequential
 "$bundle/MacOS/Sequential" "$scratch/pages"
 "$bundle/MacOS/Sequential" "$scratch/pages.cbz"
 "$bundle/MacOS/Sequential" "$scratch/pages.pdf"
+"$bundle/MacOS/Sequential" "$scratch/mixed.cbz"
 
 compile_appkit_test Tests/PanelTests.m PanelTests
 "$bundle/MacOS/PanelTests"
