@@ -16,9 +16,11 @@ static BOOL WaitUntil(BOOL (^ready)(void))
 
 @interface Target : NSObject
 @property (nonatomic) NSUInteger calls;
+@property (nonatomic, copy) void (^onFire)(void);
 @end
 @implementation Target
-- (void)fire:(id)object { self.calls++; }
+- (void)tick { self.calls++; if(self.onFire) self.onFire(); }
+- (void)fire:(id)object { [self tick]; }
 @end
 
 static void CheckOneShotAndCancellation(void)
@@ -38,22 +40,46 @@ static void CheckOneShotAndCancellation(void)
 static void CheckTargetRetention(void)
 {
 	__weak Target *weakTarget;
+	__block BOOL fired = NO;
 	@autoreleasepool {
 		Target *target = [Target new];
 		weakTarget = target;
-		[target PG_performSelector:@selector(fire:) withObject:nil fireDate:nil interval:0.01 options:PGRetainTarget];
+		target.onFire = ^{ fired = YES; };
+		[target PG_performSelector:@selector(tick) withObject:nil fireDate:nil interval:0.01 options:PGRetainTarget];
 		target = nil;
+		assert(weakTarget);
 	}
-	assert(weakTarget && WaitUntil(^BOOL { return weakTarget.calls == 1; }));
+	assert(WaitUntil(^BOOL { return fired; }));
 	assert(WaitUntil(^BOOL { return !weakTarget; }));
+	NSTimer *timer;
 	@autoreleasepool {
 		Target *target = [Target new];
 		weakTarget = target;
-		NSTimer *const timer = [target PG_performSelector:@selector(fire:) withObject:nil fireDate:nil interval:0.05 options:0];
+		timer = [target PG_performSelector:@selector(tick) withObject:nil fireDate:nil interval:0.01 options:PGRepeatOnInterval];
 		target = nil;
 		assert(!weakTarget);
-		[timer invalidate];
 	}
+	assert(WaitUntil(^BOOL { return !timer.valid; }));
+}
+
+static void CheckArgumentMatchingAndRunLoopMode(void)
+{
+	Target *target = [Target new];
+	NSMutableString *argument = [@"same" mutableCopy];
+	NSMutableString *other = [argument mutableCopy];
+	NSTimer *equal = [target PG_performSelector:@selector(fire:) withObject:argument fireDate:nil interval:1 options:0];
+	NSTimer *identical = [target PG_performSelector:@selector(fire:) withObject:argument fireDate:nil interval:1 options:PGCompareArgumentPointer];
+	[target PG_cancelPreviousPerformRequestsWithSelector:@selector(fire:) object:other];
+	assert(!equal.valid && identical.valid);
+	[target PG_cancelPreviousPerformRequestsWithSelector:@selector(fire:) object:argument];
+	assert(!identical.valid);
+
+	NSString *mode = @"TestMode";
+	NSTimer *timer = [target PG_performSelector:@selector(tick) withObject:nil fireDate:NSDate.date interval:0 options:0 mode:mode];
+	[NSRunLoop.currentRunLoop runMode:NSDefaultRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+	assert(target.calls == 0 && timer.valid);
+	[NSRunLoop.currentRunLoop runMode:mode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+	assert(target.calls == 1 && !timer.valid);
 }
 
 static void CheckRepeatingCancellation(void)
@@ -71,6 +97,7 @@ int main(void)
 		[NSApplication sharedApplication];
 		CheckOneShotAndCancellation();
 		CheckTargetRetention();
+		CheckArgumentMatchingAndRunLoopMode();
 		CheckRepeatingCancellation();
 		puts("Delayed performing one-shot, retention and cancellation passed");
 	}
