@@ -55,6 +55,7 @@ static NSString *const PGCFBundleTypeExtensionsKey = @"CFBundleTypeExtensions";
 	NSObject<PGResourceAdapterImageGeneratorCompletion, PGResourceAdapterImageGeneration> *_adapter;
 }
 
+@property (nonatomic, readonly) BOOL thumbnailOnly;
 - (instancetype)initWithResourceAdapter:(PGResourceAdapter *)adapter NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 @end
@@ -520,12 +521,20 @@ static NSUInteger PGSuspendedLoadingDeferredContainers = 0;	//	2026/12/08 added
 
 - (void)_startGeneratingImages {	//	2023/10/21
 	NSAssert(NSThread.isMainThread, @"");
+	PGGenerateImageOperation *const queued = (PGGenerateImageOperation *)_generateImageOperation;
+	if(queued.thumbnailOnly && self.node.isReading && !queued.executing && !queued.finished) {
+		// Upgrade a queued thumbnail to one page read, avoiding a second decode.
+		[self _stopGeneratingImagesInOperation:queued];
+	}
 	if(!_generateImageOperation) {
-		[self.node setIsReading:YES];
-
 		NSAssert([self conformsToProtocol:@protocol(PGResourceAdapterImageGeneration)],
 					@"PGResourceAdapterImageGeneration");
-		_generateImageOperation = [[PGGenerateImageOperation alloc] initWithResourceAdapter:self];
+		PGGenerateImageOperation *const operation = [[PGGenerateImageOperation alloc] initWithResourceAdapter:self];
+		if(!operation.thumbnailOnly) {
+			if(self.node.isReading) operation.queuePriority = NSOperationQueuePriorityHigh;
+			[self.node setIsReading:YES];
+		}
+		_generateImageOperation = operation;
 		[self.document addOperation:_generateImageOperation];
 	}
 }
@@ -683,7 +692,12 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 //	MARK: - <PGResourceAdapterImageGeneratorCompletion>
 
 - (void)generationDidCompleteInOperation:(NSOperation *)operation {
+	// A cancelled operation can finish after its replacement was enqueued.
+	if(operation != _generateImageOperation) return;
+	BOOL const requestedPage = ((PGGenerateImageOperation *)operation).thumbnailOnly && self.node.isReading;
 	[self _stopGeneratingImagesInOperation:operation];
+	// Selection or read-ahead arrived while the thumbnail was queued.
+	if(requestedPage) [self _startGeneratingImages];
 }
 
 @end
@@ -699,6 +713,7 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 #else
 		_adapter = [adapter retain];
 #endif
+		_thumbnailOnly = [adapter respondsToSelector:@selector(shouldGenerateThumbnailOnly)] && [adapter shouldGenerateThumbnailOnly];
 	}
 	return self;
 }
@@ -717,7 +732,9 @@ ThumbnailOf(NSImageRep *imageRep, NSSize size, PGOrientation orientation, BOOL o
 {
 	@try {	//	2023/08/20 added exception wrapper
 		if(self.cancelled) return;
-		[_adapter generateImagesInOperation:self thumbnailSize:NSMakeSize(PGThumbnailSize, PGThumbnailSize)];	//	2023/10/21
+		NSSize const size = NSMakeSize(PGThumbnailSize, PGThumbnailSize);
+		if(_thumbnailOnly) [_adapter generateThumbnailInOperation:self thumbnailSize:size];
+		else [_adapter generateImagesInOperation:self thumbnailSize:size];
 	}
 	@catch(...) {
 		// Do not rethrow exceptions.

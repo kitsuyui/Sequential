@@ -41,6 +41,7 @@ static NSBitmapImageRep *PGImageSourceImageRepAtIndex(CGImageSourceRef source, s
 {
 	if(!source) return nil;
 	CGImageRef const image = CGImageSourceCreateImageAtIndex(source, i, NULL);
+	if(!image) return nil;
 #if __has_feature(objc_arc)
 	NSBitmapImageRep *const rep = [[NSBitmapImageRep alloc] initWithCGImage:image];
 #else
@@ -188,30 +189,59 @@ static NSBitmapImageRep *PGImageSourceImageRepAtIndex(CGImageSourceRef source, s
 	return YES;
 }
 
+- (BOOL)shouldGenerateThumbnailOnly
+{
+	return !_reading;
+}
+
+// Ask ImageIO for an upright thumbnail without retaining a full-size page.
+// Keep the existing frame choice for animations and use the old decoder as
+// a fallback if this format does not support ImageIO thumbnail creation.
+- (void)generateThumbnailInOperation:(NSOperation *)operation thumbnailSize:(NSSize)size
+{
+	NSImageRep *const cachedRep = self.cachedRep;
+	if(cachedRep && self.imageProperties) {
+		[self _setThumbnailImageInOperation:operation imageRep:cachedRep thumbnailSize:size
+			orientation:self.orientation opaque:NO setParentContainerThumbnail:NO];
+		return;
+	}
+	NSData *const data = self.dataProvider.data;
+	if(!data || operation.isCancelled) return;
+	NSMutableDictionary *const options = [self.imageSourceOptions mutableCopy];
+	options[(id)kCGImageSourceShouldCache] = @NO;
+	CGImageSourceRef const source = CGImageSourceCreateWithData((__bridge CFDataRef)data, (__bridge CFDictionaryRef)options);
+	if(!source) return;
+
+	size_t const count = CGImageSourceGetCount(source);
+	if(count && !operation.isCancelled) {
+		NSDictionary *const settings = @{
+			(id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+			(id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+			(id)kCGImageSourceThumbnailMaxPixelSize: @(ceil(MAX(size.width, size.height)))
+		};
+		size_t const frame = count / 10;
+		CGImageRef const image = CGImageSourceCreateThumbnailAtIndex(source, frame, (__bridge CFDictionaryRef)settings);
+		NSBitmapImageRep *rep = nil;
+		PGOrientation orientation = PGUpright;
+		if(image) {
+			rep = [[NSBitmapImageRep alloc] initWithCGImage:image];
+			CGImageRelease(image);
+		} else if(!operation.isCancelled) {
+			rep = PGImageSourceImageRepAtIndex(source, frame);
+			NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, frame, NULL));
+			orientation = PGOrientationWithTIFFOrientation([properties[(id)kCGImagePropertyOrientation] unsignedIntegerValue]);
+		}
+		if(rep && !operation.isCancelled)
+			[self _setThumbnailImageInOperation:operation imageRep:rep thumbnailSize:size
+				orientation:orientation opaque:NO setParentContainerThumbnail:NO];
+	}
+	CFRelease(source);
+}
+
 //	MARK: - <PGResourceAdapterImageGeneration>
 
 - (void)generateImagesInOperation:(NSOperation *)operation
 					thumbnailSize:(NSSize)size {	//	2023/10/21
-	if(_cachedRep) {
-		//	the only time this executes is when a main image exists but
-		//	no thumbnail exists (because the thumbnail views were hidden
-		//	when the main image was created but they are now visible)
-		NSAssert(nil == [self realThumbnail], @"realThumbnail is nil");
-		if(_imageProperties) {
-			//	single image in image file: no need to build another
-			//	ImageRep instance: just use _cachedRep and _orientation
-			[self _setThumbnailImageInOperation:operation
-									   imageRep:_cachedRep
-								  thumbnailSize:size
-									orientation:_orientation
-										 opaque:NO
-					setParentContainerThumbnail:NO];
-			return;
-		}
-
-		//	fall through to slower code (e.g., for an animated image)
-	}
-
 	NSData *const data = !operation.isCancelled ? self.dataProvider.data : nil;
 	CGImageSourceRef const source = data && !operation.isCancelled ?
 		CGImageSourceCreateWithData((CFDataRef)data,
@@ -281,7 +311,7 @@ static NSBitmapImageRep *PGImageSourceImageRepAtIndex(CGImageSourceRef source, s
 				rep = rep0 = PGImageSourceImageRepAtIndex(source, 0);
 		}
 
-		if(rep && !operation.isCancelled)
+		if(!operation.isCancelled)
 			//	-performSelectorOnMainThread:withObject:waitUntilDone: will retain
 			//	rep; after -_readFinishedWithImageRep: finishes, rep is released
 			[self performSelectorOnMainThread:@selector(_readFinishedWithImageRep:)
@@ -290,7 +320,7 @@ static NSBitmapImageRep *PGImageSourceImageRepAtIndex(CGImageSourceRef source, s
 	}
 
 	//	thumbnail generation
-	if([PGThumbnailController shouldShowThumbnailsForDocument:self.document]) {
+	if(!self.realThumbnail && [PGThumbnailController shouldShowThumbnailsForDocument:self.document]) {
 		size_t const thumbnailFrameIndex = count / 10;
 		NSBitmapImageRep *const repForThumb = 0 == thumbnailFrameIndex && rep0 ?
 			rep0 : PGImageSourceImageRepAtIndex(source, thumbnailFrameIndex);
@@ -300,11 +330,13 @@ static NSBitmapImageRep *PGImageSourceImageRepAtIndex(CGImageSourceRef source, s
 				CFRetain(image0properties) :
 				CGImageSourceCopyPropertiesAtIndex(source, thumbnailFrameIndex, NULL);
 
-			CFNumberRef propertyOrientation = CFDictionaryGetValue(properties, kCGImagePropertyOrientation);
-			CFRelease(properties);
 			NSUInteger propOrientationValue = 0;
+			CFNumberRef propertyOrientation = properties ?
+				CFDictionaryGetValue(properties, kCGImagePropertyOrientation) : NULL;
 			if(propertyOrientation && CFNumberGetTypeID() == CFGetTypeID(propertyOrientation))
 				(void) CFNumberGetValue(propertyOrientation, kCFNumberNSIntegerType, &propOrientationValue);
+			if(properties)
+				CFRelease(properties);
 
 			PGOrientation const orientation = PGOrientationWithTIFFOrientation(propOrientationValue);
 			[self _setThumbnailImageInOperation:operation
@@ -352,6 +384,12 @@ static NSBitmapImageRep *PGImageSourceImageRepAtIndex(CGImageSourceRef source, s
 //	MARK: -	2026/10/28 added
 
 @implementation PGVideoAdapter
+
+- (BOOL)shouldGenerateThumbnailOnly
+{
+	// The video adapter uses AVFoundation to extract its first frame.
+	return NO;
+}
 
 - (NSURL *)videoURL
 {

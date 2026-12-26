@@ -103,14 +103,16 @@ static NSString *const PGRecentItemsDeprecated2Key = @"PGRecentItems"; // Deprec
 static NSString *const PGRecentItemsDeprecatedKey = @"PGRecentDocuments"; // Deprecated after 1.2.2.
 static NSString *const PGFullscreenKey = @"PGFullscreen";
 
-static NSString *const PGPathFinderBundleID = @"<Path Finder Bundle ID>";	//	TODO
-//static NSString *const PGPathFinderApplicationName = @"Path Finder";
+static NSString *const PGPathFinderBundleID = @"com.cocoatech.PathFinder";
+static NSString *const PGFinderBundleID = @"com.apple.finder";
 
 static PGDocumentController *PGSharedDocumentController = nil;
 
 #if __has_feature(objc_arc)
 
 @interface PGDocumentController ()
+
+@property (readonly) NSRunningApplication *pathFinderApplication;
 
 @property (nonatomic, weak) IBOutlet NSMenu *orientationMenu;
 
@@ -278,12 +280,8 @@ PGTaggedItemsFolder(void)
 }
 - (IBAction)switchToFileManager:(id)sender
 {
-#if __has_feature(objc_arc)
-	if(![[[NSAppleScript alloc] initWithSource:self.pathFinderRunning ? @"tell application \"Path Finder\" to activate" : @"tell application \"Finder\" to activate"] executeAndReturnError:NULL])
-		NSBeep();
-#else
-	if(![[[[NSAppleScript alloc] initWithSource:self.pathFinderRunning ? @"tell application \"Path Finder\" to activate" : @"tell application \"Finder\" to activate"] autorelease] executeAndReturnError:NULL]) NSBeep();
-#endif
+	NSRunningApplication *const fileManager = self.pathFinderApplication ?: [NSRunningApplication runningApplicationsWithBundleIdentifier:PGFinderBundleID].firstObject;
+	if(!fileManager || ![fileManager activateWithOptions:0]) NSBeep();
 }
 
 //	MARK: -
@@ -398,6 +396,16 @@ PGTaggedItemsFolder(void)
 	if(readTags) [arguments addObject:@"-s"];	//	instead of asking Spotlight
 	[arguments addObjectsFromArray:@[@"--", tag, folderURL.path]];
 	task.arguments = arguments;
+	// Do not pass credentials, proxy configuration, or loader settings from
+	// Sequential's process to the bundled helper. The helper only needs a
+	// stable home, temporary directory, UTF-8 locale, and system tools.
+	task.environment = @{
+		@"HOME": NSHomeDirectory(),
+		@"TMPDIR": NSTemporaryDirectory(),
+		@"PATH": @"/usr/bin:/bin:/usr/sbin:/sbin",
+		@"LANG": @"en_US.UTF-8",
+		@"LC_ALL": @"en_US.UTF-8"
+	};
 	NSPipe *const output = [NSPipe pipe], *const errors = [NSPipe pipe];
 	task.standardOutput = output;
 	task.standardError = errors;
@@ -701,18 +709,13 @@ extern	const NSString* const	PGUseEntireScreenWhenInFullScreenKey;
 	[pageMenuItem setSubmenu:menu ? menu : [self defaultPageMenu]];
 #endif
 }
+- (NSRunningApplication *)pathFinderApplication
+{
+	return [NSRunningApplication runningApplicationsWithBundleIdentifier:PGPathFinderBundleID].firstObject;
+}
 - (BOOL)pathFinderRunning
 {
-#if 1
-	for(NSRunningApplication *const oneApp in [NSWorkspace sharedWorkspace].runningApplications)
-		if([oneApp.bundleIdentifier isEqual:PGPathFinderBundleID])
-			return YES;
-#else
-	for(NSDictionary *const dict in [[NSWorkspace sharedWorkspace] launchedApplications])
-		if(PGEqualObjects([dict objectForKey:@"NSApplicationName"], PGPathFinderApplicationName))
-			return YES;
-#endif
-	return NO;
+	return self.pathFinderApplication != nil;
 }
 
 //	MARK: -

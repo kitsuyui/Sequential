@@ -20,6 +20,29 @@
 
 emulate -L zsh
 setopt err_exit no_unset pipe_fail
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+export PATH
+umask 077
+
+fail() {
+	print -u2 "${0:t}: $*"
+	exit 1
+}
+
+# Do not follow links in Sequential's generated cache tree. A cache location
+# under a caller-controlled HOME can otherwise turn the cleanup below into
+# deletion of links outside Sequential's own result directory.
+ensure_directory() {
+	local directory=$1
+	if [[ -L $directory ]]; then
+		fail "refusing symbolic link in cache path: $directory"
+	elif [[ -e $directory ]]; then
+		[[ -d $directory ]] || fail "not a directory in cache path: $directory"
+	else
+		mkdir "$directory" || fail "could not create cache directory: $directory"
+		[[ -d $directory && ! -L $directory ]] || fail "unsafe cache directory: $directory"
+	fi
+}
 
 usage() {
 	print -u2 "usage: ${0:t} [-a] [-s] [-n | -p] [--] tag [folder ...]"
@@ -115,8 +138,14 @@ more=
 if (( ${#folders} > 1 )); then more=" +$(( ${#folders} - 1 ))"; fi
 name="$tag (${folders[1]:t}$more)"
 name=${name//[\/:]/-}
-links="$HOME/Library/Caches/com.SequentialX.Sequential/Tags/$name"
-mkdir -p "$links"
+[[ $HOME = /* && -d $HOME ]] || fail "HOME must be an absolute directory"
+mkdir -p "$HOME/Library/Caches" || fail "could not create cache directory"
+cache_root="$HOME/Library/Caches/com.SequentialX.Sequential"
+ensure_directory "$cache_root"
+cache_root+="/Tags"
+ensure_directory "$cache_root"
+links="$cache_root/$name"
+ensure_directory "$links"
 find "$links" -mindepth 1 -maxdepth 1 -type l -delete
 
 typeset -A used
