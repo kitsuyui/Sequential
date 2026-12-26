@@ -2,7 +2,39 @@
 #import "XADMaster/XADArchive.h"
 #import "XADMaster/CSMemoryHandle.h"
 #import "XADMaster/XADPlatform.h"
+#import "XADMaster/NSDateXAD.h"
 #include <assert.h>
+
+static NSString *parsedComment(NSData *metadata, NSString *existing)
+{
+	XADArchiveParser *parser = [XADArchiveParser new];
+	NSMutableDictionary *entry = [NSMutableDictionary dictionary];
+	entry[XADExtendedAttributesKey] = @{@"com.apple.metadata:kMDItemFinderComment": metadata};
+	if(existing) entry[XADCommentKey] = [parser XADStringWithString:existing];
+	[parser addEntryWithDictionary:entry];
+	return [entry[XADCommentKey] string];
+}
+
+static void testArchiveMetadata(void)
+{
+	// ZIP and RAR timestamps use a DOS date and two-second increments.
+	uint16_t date = ((2024 - 1980) << 9) | (2 << 5) | 29;
+	uint16_t time = (23 << 11) | (59 << 5) | 29;
+	NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
+	NSDate *utc = [NSDate XADDateWithMSDOSDate:date time:time timeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
+	NSDate *jst = [NSDate XADDateWithMSDOSDate:date time:time timeZone:[NSTimeZone timeZoneForSecondsFromGMT:9 * 3600]];
+	assert([[iso stringFromDate:utc] isEqualToString:@"2024-02-29T23:59:58Z"]);
+	assert([[iso stringFromDate:jst] isEqualToString:@"2024-02-29T14:59:58Z"]);
+
+	for(NSNumber *format in @[@(NSPropertyListBinaryFormat_v1_0), @(NSPropertyListXMLFormat_v1_0)]) {
+		NSData *data = [NSPropertyListSerialization dataWithPropertyList:@"表紙" format:format.unsignedIntegerValue options:0 error:NULL];
+		assert([parsedComment(data, nil) isEqualToString:@"表紙"]);
+		assert([parsedComment(data, @"Original") isEqualToString:@"Original"]);
+	}
+	assert(!parsedComment([@"<plist><string>" dataUsingEncoding:NSUTF8StringEncoding], nil));
+	assert(!parsedComment([@"(one, two)" dataUsingEncoding:NSUTF8StringEncoding], nil));
+	puts("Archive timestamps and Finder comment metadata passed");
+}
 
 // Inspect the event without sending it to Finder.
 @interface XADPlatform (CommentTesting)
@@ -116,6 +148,7 @@ int main(int argc, const char **argv)
 			}
 			puts("Archive limits and byte comparisons passed");
 		} else if(!strcmp(argv[1], "comment")) {
+			testArchiveMetadata();
 			testComment(archive, path.stringByDeletingLastPathComponent);
 			puts("Archive comment and file reference checks passed");
 		} else {
