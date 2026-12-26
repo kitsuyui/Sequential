@@ -68,6 +68,9 @@ compile_appkit_test Tests/DelayedPerformingTests.m DelayedPerformingTests
 compile_appkit_test Tests/InfoViewProgressTests.m InfoViewProgressTests
 "$bundle/MacOS/InfoViewProgressTests"
 
+compile_appkit_test Tests/ImageRenderingTests.m ImageRenderingTests
+"$bundle/MacOS/ImageRenderingTests"
+
 if [[ ${1:-} == --benchmark ]]; then
     python3 -I Tests/benchmark-reader.py "$scratch/reader" "$scratch"
 fi

@@ -23,8 +23,12 @@ It requires macOS 27 and Xcode 27 or later.
 
 Run `Scripts/check` from this directory in a logged-in macOS session. It
 checks the vendored dependencies, builds an ad-hoc signed Release app in a
-temporary directory, checks the signature and runs the archive, tag and
-windowless page-loading tests. All fixtures are generated locally.
+temporary directory, checks the signature and entitlements, and tests
+archives, tags, page loading, navigation, zoom, delayed actions and rendering.
+The viewer tests use a separate app identifier and keep windows offscreen.
+All fixtures are generated locally. GitHub Actions runs the same command
+on macOS 27 for pull requests and pushes to `main`.
+
 Use `Scripts/check --benchmark` to also compare the original and bounded
 archive readers on a 48 MiB uncompressed BMP entry. The benchmark reports
 median process time and peak resident memory, including process startup.
