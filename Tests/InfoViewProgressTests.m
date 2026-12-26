@@ -1,4 +1,4 @@
-// Draw the document fill offscreen, without the per-folder marker.
+// Check both the document fill and the per-folder marker offscreen.
 #import <AppKit/AppKit.h>
 #import "PGInfoView.h"
 
@@ -85,31 +85,37 @@ static void CheckFolderMarkers(PGInfoView *leftToRight, PGInfoView *rightToLeft)
 	assert(fabs(leftNested + rightNested - NSWidth(leftToRight.bounds)) <= 2);
 }
 
+static void CheckProgress(void)
+{
+	TestInfoView *leftToRight = nil;
+	TestInfoView *rightToLeft = nil;
+	for(PGRectCorner corner = PGMinXMinYCorner; corner <= PGMaxXMinYCorner; corner++) {
+		TestInfoView *view = [[TestInfoView alloc] initWithFrame:NSMakeRect(0, 0, 140, 17)];
+		view.count = 101;
+		view.originCorner = corner;
+		NSBitmapImageRep *empty = Render(view, 0);
+		NSIndexSet *full = ChangedPixels(empty, Render(view, 100));
+		assert(full.count >= 96 && full.count <= 102);
+		CheckFill(view, 5, empty, full);
+		CheckFill(view, 50, empty, full);
+
+		view.invalidated = NO;
+		view.originCorner = corner == PGMinXMinYCorner ? PGMaxXMinYCorner : PGMinXMinYCorner;
+		assert(view.invalidated);
+		view.originCorner = corner;
+		if(corner == PGMinXMinYCorner) leftToRight = view;
+		else rightToLeft = view;
+	}
+	CheckFolderMarkers(leftToRight, rightToLeft);
+}
+
 int main(void)
 {
 	@autoreleasepool {
 		[NSApplication sharedApplication];
-		TestInfoView *leftToRight = nil;
-		TestInfoView *rightToLeft = nil;
-		for(PGRectCorner corner = PGMinXMinYCorner; corner <= PGMaxXMinYCorner; corner++) {
-			TestInfoView *view = [[TestInfoView alloc] initWithFrame:NSMakeRect(0, 0, 140, 17)];
-			view.count = 101;
-			view.originCorner = corner;
-			NSBitmapImageRep *empty = Render(view, 0);
-			NSIndexSet *full = ChangedPixels(empty, Render(view, 100));
-			assert(full.count >= 96 && full.count <= 102);
-			CheckFill(view, 5, empty, full);
-			CheckFill(view, 50, empty, full);
-
-			view.invalidated = NO;
-			view.originCorner = corner == PGMinXMinYCorner ? PGMaxXMinYCorner : PGMinXMinYCorner;
-			assert(view.invalidated);
-			view.originCorner = corner;
-			if(corner == PGMinXMinYCorner) leftToRight = view;
-			else rightToLeft = view;
-		}
-		CheckFolderMarkers(leftToRight, rightToLeft);
-		puts("Info view progress fills from the reading edge");
+		for(NSAppearanceName name in @[NSAppearanceNameAqua, NSAppearanceNameDarkAqua])
+			[[NSAppearance appearanceNamed:name] performAsCurrentDrawingAppearance:^{ CheckProgress(); }];
+		puts("Info view progress fills from the reading edge in light and dark mode");
 	}
 	return 0;
 }
