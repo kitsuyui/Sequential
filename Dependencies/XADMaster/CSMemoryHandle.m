@@ -18,6 +18,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
  * MA 02110-1301  USA
  */
+// Modified for Sequential on 2026-12-26 to remove unused mapped-file support.
 #import "CSMemoryHandle.h"
 
 
@@ -33,11 +34,6 @@
 +(CSMemoryHandle *)memoryHandleForReadingBuffer:(const void *)buf length:(unsigned)len
 {
 	return [[[CSMemoryHandle alloc] initWithData:[NSData dataWithBytesNoCopy:(void *)buf length:len freeWhenDone:NO]] autorelease];
-}
-
-+(CSMemoryHandle *)memoryHandleForReadingMappedFile:(NSString *)filename
-{
-	return [[[CSMemoryHandle alloc] initWithData:[NSData dataWithContentsOfMappedFile:filename]] autorelease];
 }
 
 +(CSMemoryHandle *)memoryHandleForWriting
